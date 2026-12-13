@@ -5,7 +5,7 @@ import { CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu } from "@tau
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { render } from "solid-js/web";
-import { native, on as onEvent, send } from "../app/bridge";
+import { native, on as onEvent, reportErrors, send } from "../app/bridge";
 import { type CoverLook, coverLook, EMPTY_COVER, sniffImageType } from "../app/cover";
 import { listSkins, type LoadedSkin, loadSkin } from "../app/skins";
 import { flushState, loadState, state, update } from "../app/store";
@@ -305,6 +305,7 @@ function WidgetApp() {
 }
 
 async function boot() {
+  reportErrors("widget");
   await loadState();
   render(() => <WidgetApp />, document.getElementById("root")!);
 }

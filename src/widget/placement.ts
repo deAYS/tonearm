@@ -1,11 +1,12 @@
 import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
-import { availableMonitors, currentMonitor, getCurrentWindow, type Monitor } from "@tauri-apps/api/window";
-import { update } from "../app/store";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { native, type Screen } from "../app/bridge";
+import { state, update } from "../app/store";
 import type { State } from "../lib/state";
 
 const MARGIN = 24;
 
-export const monitorKey = (m: Monitor) => `${m.name ?? "screen"}|${m.size.width}x${m.size.height}`;
+export const screenKey = (s: Screen) => `${s.name}|${s.width}x${s.height}`;
 
 interface Rect {
   x: number;
@@ -22,53 +23,57 @@ export function clampInto(x: number, y: number, w: number, h: number, area: Rect
   };
 }
 
-const workArea = (m: Monitor): Rect => {
-  const wa = (m as Monitor & { workArea?: { position: { x: number; y: number }; size: { width: number; height: number } } })
-    .workArea;
-  return wa
-    ? { x: wa.position.x, y: wa.position.y, w: wa.size.width, h: wa.size.height }
-    : { x: m.position.x, y: m.position.y, w: m.size.width, h: m.size.height };
-};
+const workArea = (s: Screen): Rect => ({ x: s.workX, y: s.workY, w: s.workWidth, h: s.workHeight });
 
 export async function applySize(width: number, height: number, scale: number) {
   await getCurrentWindow().setSize(new LogicalSize(Math.round(width * scale), Math.round(height * scale)));
 }
 
-/** Puts the widget where it was on this screen, or bottom-right of the main screen. */
-export async function place(state: State, width: number, height: number, scale: number) {
-  const monitors = await availableMonitors();
-  if (!monitors.length) return;
-  const saved = Object.entries(state.widget.positions);
-  for (const [key, offset] of saved.reverse()) {
-    const m = monitors.find((mon) => monitorKey(mon) === key);
-    if (!m) continue;
-    const area = workArea(m);
-    const f = m.scaleFactor;
-    const p = clampInto(m.position.x + offset.x * f, m.position.y + offset.y * f, width * scale * f, height * scale * f, area);
-    await getCurrentWindow().setPosition(new PhysicalPosition(p.x, p.y));
-    return;
+/** Where the widget goes: its saved spot on a connected screen, else bottom-right of the main screen. */
+export function targetPosition(
+  screens: Screen[],
+  positions: State["widget"]["positions"],
+  width: number,
+  height: number,
+  scale: number,
+): { x: number; y: number } | null {
+  if (!screens.length) return null;
+  for (const [key, offset] of Object.entries(positions).reverse()) {
+    const s = screens.find((sc) => screenKey(sc) === key);
+    if (!s) continue;
+    const f = s.scale;
+    return clampInto(s.x + offset.x * f, s.y + offset.y * f, width * scale * f, height * scale * f, workArea(s));
   }
-  const m = monitors[0]!;
-  const area = workArea(m);
-  const f = m.scaleFactor;
-  const w = width * scale * f;
-  const h = height * scale * f;
-  await getCurrentWindow().setPosition(
-    new PhysicalPosition(Math.round(area.x + area.w - w - MARGIN * f), Math.round(area.y + area.h - h - MARGIN * f)),
-  );
+  return cornerOf(screens[0]!, width, height, scale);
+}
+
+export function cornerOf(s: Screen, width: number, height: number, scale: number) {
+  const area = workArea(s);
+  const f = s.scale;
+  return {
+    x: Math.round(area.x + area.w - width * scale * f - MARGIN * f),
+    y: Math.round(area.y + area.h - height * scale * f - MARGIN * f),
+  };
+}
+
+export async function place(state: State, width: number, height: number, scale: number) {
+  const p = targetPosition(await native.screens(), state.widget.positions, width, height, scale);
+  if (p) await getCurrentWindow().setPosition(new PhysicalPosition(p.x, p.y));
 }
 
 export async function rememberPosition() {
-  const win = getCurrentWindow();
-  const [pos, m] = await Promise.all([win.outerPosition(), currentMonitor()]);
-  if (!m) return;
-  const f = m.scaleFactor;
-  const offset = { x: Math.round((pos.x - m.position.x) / f), y: Math.round((pos.y - m.position.y) / f) };
-  const key = monitorKey(m);
-  update((s) => {
-    const positions = { ...s.widget.positions };
+  const [pos, screens] = await Promise.all([getCurrentWindow().outerPosition(), native.screens()]);
+  const s = screens.find((sc) => sc.current) ?? screens[0];
+  if (!s) return;
+  const offset = { x: Math.round((pos.x - s.x) / s.scale), y: Math.round((pos.y - s.y) / s.scale) };
+  const key = screenKey(s);
+  const current = state().widget.positions[key];
+  if (current && current.x === offset.x && current.y === offset.y) return;
+  update((st) => {
+    const positions = { ...st.widget.positions };
     delete positions[key];
     positions[key] = offset;
-    return { ...s, widget: { ...s.widget, positions } };
+    return { ...st, widget: { ...st.widget, positions } };
   });
 }
+
