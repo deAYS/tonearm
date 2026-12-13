@@ -146,6 +146,9 @@ Planned, roughly in this order:
 
 ## Build from source
 
+You need Windows 10 1809 or newer, Node 22+, pnpm, stable Rust with the MSVC build tools, and
+WebView2 (part of Windows 11).
+
 ```sh
 pnpm install
 pnpm tauri dev      # run with hot reload
