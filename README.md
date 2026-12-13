@@ -42,9 +42,10 @@ Needs Windows 10 version 1809 or newer.
   `.css` file or a `.tonearm-skin.json` pack with images and fonts, export any skin as a pack, or
   type custom CSS on top of any skin. Skin dev mode re-applies your file every time you save it.
 - **Colours from the cover.** Skins can take their accent and background from the album art.
-- **Stays out of the way.** It never takes focus, has no taskbar button and no Alt+Tab entry. It
-  fades out over fullscreen games and videos, and after a few quiet minutes with nothing playing,
-  then comes back with the music. Keep it on top or behind your windows.
+- **Stays out of the way.** No taskbar button, no Alt+Tab entry, and clicking its buttons hands
+  focus straight back to the app you were in. It fades out over fullscreen games and videos, and
+  after a few quiet minutes with nothing playing, then comes back with the music. Keep it on top
+  or behind your windows.
 - **Plugins.** Small JavaScript add-ons that react to what you play, in a sandbox with no internet,
   no files and no access to Tonearm itself. Three come with it: Listening log, Ends at and Track
   toast.
