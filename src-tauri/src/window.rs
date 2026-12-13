@@ -30,7 +30,7 @@ pub fn open_settings(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub fn open_settings_window(app: AppHandle) {
+pub async fn open_settings_window(app: AppHandle) {
     open_settings(&app);
 }
 
@@ -144,4 +144,62 @@ pub fn show_notification(app: AppHandle, title: String, body: String) {
     let title: String = title.chars().take(80).collect();
     let body: String = body.chars().take(200).collect();
     let _ = app.notification().builder().title(title).body(body).show();
+}
+
+/// Lets the UI write to the terminal during `tauri dev`; release builds drop the text.
+#[tauri::command]
+pub fn log_line(line: String) {
+    #[cfg(debug_assertions)]
+    println!("[ui] {}", line.chars().take(2000).collect::<String>());
+    #[cfg(not(debug_assertions))]
+    let _ = line;
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Screen {
+    name: String,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    work_x: i32,
+    work_y: i32,
+    work_width: u32,
+    work_height: u32,
+    scale: f64,
+    /// The screen the widget is on now.
+    current: bool,
+}
+
+/// Monitor queries from the page can stall on the main thread; an async command runs elsewhere.
+#[tauri::command]
+pub async fn screens(app: AppHandle) -> Result<Vec<Screen>, String> {
+    let w = app.get_webview_window("main").ok_or("No widget window.")?;
+    let current = w.current_monitor().ok().flatten().map(|m| *m.position());
+    let primary = w.primary_monitor().ok().flatten().map(|m| *m.position());
+    let mut list: Vec<Screen> = w
+        .available_monitors()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|m| {
+            let wa = m.work_area();
+            Screen {
+                name: m.name().cloned().unwrap_or_else(|| "screen".into()),
+                x: m.position().x,
+                y: m.position().y,
+                width: m.size().width,
+                height: m.size().height,
+                work_x: wa.position.x,
+                work_y: wa.position.y,
+                work_width: wa.size.width,
+                work_height: wa.size.height,
+                scale: m.scale_factor(),
+                current: Some(*m.position()) == current,
+            }
+        })
+        .collect();
+    // The primary screen first, so callers can fall back to `list[0]`.
+    list.sort_by_key(|s| Some(tauri::PhysicalPosition::new(s.x, s.y)) != primary);
+    Ok(list)
 }

@@ -50,6 +50,8 @@ pub struct Media {
     pub art: Mutex<Vec<u8>>,
     pub prefs: Mutex<Prefs>,
     pub commands: Mutex<Option<Sender<Command>>>,
+    /// The widget window handle, read once on the main thread at startup.
+    pub widget_hwnd: Mutex<Option<isize>>,
 }
 
 /// Windows FILETIME ticks (100 ns since 1601) to Unix milliseconds.
@@ -425,9 +427,9 @@ mod imp {
                 poller.manager = None;
                 poller.failures = 0;
             }
-            snap.fullscreen =
-                crate::window::widget_hwnd(&app).is_some_and(crate::window::fullscreen_over);
             let media = app.state::<Media>();
+            let hwnd = *media.widget_hwnd.lock().unwrap();
+            snap.fullscreen = hwnd.is_some_and(crate::window::fullscreen_over);
             let changed = {
                 let mut prev = media.snapshot.lock().unwrap();
                 let changed = *prev != snap;

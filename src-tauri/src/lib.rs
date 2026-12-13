@@ -24,6 +24,7 @@ pub fn run() {
                 && let Some(hwnd) = window::widget_hwnd(app.handle())
             {
                 window::make_tool_window(hwnd);
+                *app.state::<media::Media>().widget_hwnd.lock().unwrap() = Some(hwnd);
                 let _ = w.set_skip_taskbar(true);
             }
             tray::create(app.handle())?;
@@ -62,6 +63,8 @@ pub fn run() {
             media::set_media_prefs,
             window::open_settings_window,
             window::show_notification,
+            window::log_line,
+            window::screens,
             tray::set_tray,
             tray::quit_app,
         ])

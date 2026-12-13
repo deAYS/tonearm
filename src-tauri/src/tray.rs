@@ -104,7 +104,7 @@ pub struct TrayText {
 }
 
 #[tauri::command]
-pub fn set_tray(tray: tauri::State<'_, Tray>, text: TrayText) -> Result<(), String> {
+pub async fn set_tray(tray: tauri::State<'_, Tray>, text: TrayText) -> Result<(), String> {
     let tooltip: String = text.tooltip.chars().take(120).collect();
     tray.icon
         .set_tooltip(Some(&tooltip))

@@ -5,6 +5,20 @@ import type { Snapshot } from "../lib/media";
 export const inTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export type LibraryKind = "skins" | "plugins";
+export interface Screen {
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  workX: number;
+  workY: number;
+  workWidth: number;
+  workHeight: number;
+  scale: number;
+  current: boolean;
+}
+
 export interface LibraryEntry {
   name: string;
   size: number;
@@ -29,6 +43,8 @@ export const native = {
   notify: (title: string, body: string) => invoke<void>("show_notification", { title, body }),
   setTray: (tooltip: string, labels: string[]) => invoke<void>("set_tray", { text: { tooltip, labels } }),
   quit: () => invoke<void>("quit_app"),
+  screens: () => invoke<Screen[]>("screens"),
+  log: (line: string) => invoke<void>("log_line", { line }).catch(() => {}),
 };
 
 /** Events shared by the widget and Settings windows. */
@@ -47,4 +63,11 @@ export const send = <K extends keyof Events>(name: K, payload: Events[K]) => emi
 
 export function on<K extends keyof Events>(name: K, fn: (payload: Events[K]) => void): Promise<UnlistenFn> {
   return listen<Events[K]>(name, (e) => fn(e.payload));
+}
+
+/** In development, page errors are copied to the terminal running `tauri dev`. */
+export function reportErrors(where: string) {
+  if (!import.meta.env.DEV || !inTauri()) return;
+  window.addEventListener("error", (e) => void native.log(`${where} error: ${e.message} @ ${e.filename}:${e.lineno}`));
+  window.addEventListener("unhandledrejection", (e) => void native.log(`${where} rejection: ${String(e.reason)}`));
 }
