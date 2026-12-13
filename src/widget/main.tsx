@@ -144,7 +144,7 @@ function WidgetApp() {
   createEffect(
     on([skin, () => look().scale], async ([s, scale]) => {
       if (!s) return;
-      await applySize(s.header.width, s.header.height, scale);
+      await applySize(s.header.width, s.header.height, scale, placed);
       if (!placed) {
         placed = true;
         await place(state(), s.header.width, s.header.height, scale);

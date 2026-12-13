@@ -5,3 +5,5 @@ coverage
 .env
 .env.*
 /shots-raw/
+
+dist-release/
