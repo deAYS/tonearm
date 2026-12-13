@@ -53,6 +53,7 @@ export const StateSchema = obj({
     language: z.enum(["system", "en", "tr"]).catch("system"),
     motion: z.enum(["system", "reduce", "full"]).catch("system"),
     firstRunDone: bool(false),
+    closeTipShown: bool(false),
   }),
 });
 

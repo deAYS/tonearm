@@ -2,6 +2,7 @@ import "../styles/fonts.css";
 import "./window.css";
 import { listen } from "@tauri-apps/api/event";
 import { CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu } from "@tauri-apps/api/menu";
+import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { render } from "solid-js/web";
@@ -15,7 +16,7 @@ import { reducedMotion } from "../lib/motion";
 import { sanitizeCss } from "../lib/skins";
 import { shouldHide, sizeClass } from "../lib/visibility";
 import { startWidgetPlugins } from "./plugins";
-import { applySize, place, rememberPosition } from "./placement";
+import { applySize, cornerOf, place, rememberPosition } from "./placement";
 import { SkinStage } from "./SkinStage";
 import { WidgetView } from "./WidgetView";
 
@@ -33,6 +34,7 @@ function WidgetApp() {
   const [seenTrack, setSeenTrack] = createSignal(false);
   const [idle, setIdle] = createSignal(false);
   const [slot, setSlot] = createSignal<{ id: string; text: string } | null>(null);
+  const [settingsOpen, setSettingsOpen] = createSignal(false);
   const look = () => state().look;
   const widget = () => state().widget;
 
@@ -60,7 +62,7 @@ function WidgetApp() {
       userHidden: widget().hidden,
       fullscreen: snap().fullscreen,
       hideFullscreen: widget().hideFullscreen,
-      idle: idle(),
+      idle: idle() && !settingsOpen(),
       hideIdle: widget().hideIdle,
       seenTrack: seenTrack(),
     }),
@@ -204,6 +206,16 @@ function WidgetApp() {
         if (e.payload === "toggle-widget") setHidden(!widget().hidden);
         if (e.payload === "play-pause") control("toggle");
         if (e.payload === "next") control("next");
+      }),
+      onEvent("settings-visible", (open) => setSettingsOpen(open)),
+      onEvent("widget-recenter", async () => {
+        const s = skin();
+        if (!s) return;
+        const screens = await native.screens();
+        if (screens[0]) {
+          const p = cornerOf(screens[0], s.header.width, s.header.height, look().scale);
+          await win.setPosition(new PhysicalPosition(p.x, p.y));
+        }
       }),
       listen("quit-requested", async () => {
         await flushState();

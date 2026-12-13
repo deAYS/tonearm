@@ -23,6 +23,8 @@ function disable(id: string) {
 /** Runs enabled plugins in workers next to the widget and feeds them track and playback events. */
 export function startWidgetPlugins(ctx: Context) {
   const slots = new Map<string, string>();
+  const schemas = new Map<string, unknown>();
+  const recent = new Map<string, { level: "info" | "error"; message: string; at: number }[]>();
   const names = new Map<string, string>();
 
   const pickSlot = () => {
@@ -42,12 +44,15 @@ export function startWidgetPlugins(ctx: Context) {
       void native.notify(title, body).catch(() => {});
     },
     log(id, level, message) {
-      void send("plugin-log", { id, level, message, at: Date.now() });
+      const line = { level, message, at: Date.now() };
+      recent.set(id, [...(recent.get(id) ?? []), line].slice(-50));
+      void send("plugin-log", { id, ...line });
     },
     storageSave(id, data) {
       update((s) => ({ ...s, plugins: { ...s.plugins, storage: { ...s.plugins.storage, [id]: data } } }));
     },
     schema(id, schema) {
+      schemas.set(id, schema);
       void send("plugin-schema", { id, schema });
     },
     failed(id, reason) {
@@ -135,7 +140,13 @@ export function startWidgetPlugins(ctx: Context) {
     }
   });
 
+  void onEvent("request-plugin-info", () => {
+    for (const [id, schema] of schemas) void send("plugin-schema", { id, schema });
+    for (const [id, lines] of recent) for (const l of lines) void send("plugin-log", { id, ...l });
+  });
+
   void onEvent("plugins-reload", () => {
+    recent.clear();
     host.stopAll();
     slots.clear();
     sync();
