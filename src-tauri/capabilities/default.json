@@ -21,7 +21,6 @@
     "core:window:allow-primary-monitor",
     "core:window:allow-outer-position",
     "core:window:allow-scale-factor",
-    "dialog:allow-save",
     "dialog:allow-open",
     "dialog:allow-ask",
     "dialog:allow-message",

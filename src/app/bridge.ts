@@ -32,7 +32,7 @@ export const native = {
   readText: (kind: LibraryKind, name: string) => invoke<string>("read_library_text", { kind, name }),
   saveText: (kind: LibraryKind, name: string, text: string, replace = false) =>
     invoke<string>("save_library_text", { kind, name, text, replace }),
-  exportSkin: (path: string, text: string) => invoke<void>("export_skin", { path, text }),
+  exportSkin: (name: string, text: string) => invoke<boolean>("export_skin", { name, text }),
   openExternal: (target: string) => invoke<void>("open_external", { target }),
   remove: (kind: LibraryKind, name: string) => invoke<void>("remove_library_file", { kind, name }),
   openFolder: (kind: LibraryKind) => invoke<void>("open_library_folder", { kind }),
