@@ -17,7 +17,7 @@ export type HeaderResult = { ok: true; meta: PluginMeta } | { ok: false; error: 
 
 const ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const RESERVED = /tonearm|windows|microsoft/;
-const HIDDEN = /[\p{Cf}͏ᅟᅠㅤﾠ­￹-￻\u{E0000}-\u{E007F}]/u;
+const HIDDEN = /\p{Cf}|\u034F|\u115F|\u1160|\u3164|\uFFA0|\u00AD|[\uFFF9-\uFFFB]|[\u{E0000}-\u{E007F}]/u;
 
 // Lowercase Cyrillic and Greek letters that pass for Latin ones.
 const LOOKALIKES: Record<string, string> = {
