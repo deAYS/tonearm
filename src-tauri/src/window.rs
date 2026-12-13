@@ -36,28 +36,89 @@ pub async fn open_settings_window(app: AppHandle) {
 
 #[cfg(windows)]
 mod native {
-    use windows::Win32::Foundation::{HWND, RECT};
+    use std::sync::atomic::{AtomicIsize, Ordering};
+
+    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
     use windows::Win32::Graphics::Gdi::{
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
     };
+    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_RBUTTON};
     use windows::Win32::UI::Shell::{
-        QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
-        SHQueryUserNotificationState,
+        DefSubclassProc, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+        SHQueryUserNotificationState, SetWindowSubclass,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
-        SetWindowLongPtrW, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+        GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW,
+        GetWindowRect, GetWindowThreadProcessId, IsZoomed, PostMessageW, STYLESTRUCT,
+        SetForegroundWindow, SetWindowLongPtrW, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_STYLECHANGING,
+        WS_CAPTION, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
     };
 
-    /// No taskbar button, no Alt+Tab entry, and clicks never take focus from the app in front.
+    const GIVE_BACK: u32 = WM_APP + 41;
+    static PREVIOUS: AtomicIsize = AtomicIsize::new(0);
+
+    fn belongs_to_us(hwnd: HWND) -> bool {
+        let mut pid = 0u32;
+        // SAFETY: plain query; pid is a valid out pointer.
+        unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+        // SAFETY: no arguments.
+        pid == unsafe { GetCurrentProcessId() }
+    }
+
+    const TOOL: u32 = WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0;
+
+    /// The window library rewrites extended styles on every show, layer or click-through
+    /// change, so the tool-window styles are re-applied each time a style change comes in.
+    /// WebView2 also focuses itself on click, which activates the widget despite
+    /// WS_EX_NOACTIVATE; the foreground then goes straight back to the window the user was
+    /// in. Right-clicks keep it, because the context menu needs the widget in front.
+    unsafe extern "system" fn widget_proc(
+        hwnd: HWND,
+        msg: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        _id: usize,
+        _data: usize,
+    ) -> LRESULT {
+        if msg == WM_STYLECHANGING && wparam.0 as i32 == GWL_EXSTYLE.0 {
+            // SAFETY: for WM_STYLECHANGING, lparam points to a STYLESTRUCT.
+            let s = unsafe { &mut *(lparam.0 as *mut STYLESTRUCT) };
+            s.styleNew = (s.styleNew | TOOL) & !WS_EX_APPWINDOW.0;
+        } else if msg == WM_ACTIVATE && (wparam.0 & 0xffff) as u32 != WA_INACTIVE {
+            let previous = HWND(lparam.0 as *mut _);
+            // SAFETY: plain state query.
+            let right_button =
+                unsafe { GetAsyncKeyState(VK_RBUTTON.0 as i32) } as u16 & 0x8000 != 0;
+            if !previous.is_invalid() && !belongs_to_us(previous) && !right_button {
+                PREVIOUS.store(previous.0 as isize, Ordering::SeqCst);
+                // SAFETY: posting to our own window.
+                let _ = unsafe { PostMessageW(Some(hwnd), GIVE_BACK, WPARAM(0), LPARAM(0)) };
+            }
+        } else if msg == GIVE_BACK {
+            let previous = PREVIOUS.swap(0, Ordering::SeqCst);
+            if previous != 0 {
+                // SAFETY: the widget is in front right now, so it may hand the foreground on.
+                let _ = unsafe { SetForegroundWindow(HWND(previous as *mut _)) };
+            }
+            return LRESULT(0);
+        }
+        // SAFETY: forwarding to the next handler in the chain.
+        unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
+    }
+
+    /// No taskbar button, no Alt+Tab entry, and clicks hand focus back to the app in front.
     pub fn make_tool_window(hwnd: isize) {
         let hwnd = HWND(hwnd as *mut _);
-        // SAFETY: hwnd belongs to our own live window.
+        // SAFETY: hwnd is our own live window and this runs on the thread that created it.
         unsafe {
+            let _ = SetWindowSubclass(hwnd, Some(widget_proc), 1, 0);
             let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-            let next = (ex | WS_EX_TOOLWINDOW.0 as isize | WS_EX_NOACTIVATE.0 as isize)
-                & !(WS_EX_APPWINDOW.0 as isize);
-            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next);
+            SetWindowLongPtrW(
+                hwnd,
+                GWL_EXSTYLE,
+                (ex | TOOL as isize) & !(WS_EX_APPWINDOW.0 as isize),
+            );
         }
     }
 
@@ -73,13 +134,6 @@ mod native {
         let own = HWND(own as *mut _);
         // SAFETY: plain queries on window handles; failures fall through to false.
         unsafe {
-            if let Ok(state) = SHQueryUserNotificationState()
-                && (state == QUNS_RUNNING_D3D_FULL_SCREEN
-                    || state == QUNS_BUSY
-                    || state == QUNS_PRESENTATION_MODE)
-            {
-                return true;
-            }
             let fg = GetForegroundWindow();
             if fg.is_invalid() || fg == own {
                 return false;
@@ -92,6 +146,19 @@ mod native {
             }
             let monitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
             if monitor != MonitorFromWindow(own, MONITOR_DEFAULTTONEAREST) {
+                return false;
+            }
+            // The system-wide states only count when the app in front shares the widget's screen.
+            if let Ok(state) = SHQueryUserNotificationState()
+                && (state == QUNS_RUNNING_D3D_FULL_SCREEN
+                    || state == QUNS_BUSY
+                    || state == QUNS_PRESENTATION_MODE)
+            {
+                return true;
+            }
+            // A maximized window can cover the screen when the taskbar auto-hides; that is not fullscreen.
+            let style = GetWindowLongPtrW(fg, GWL_STYLE) as u32;
+            if IsZoomed(fg).as_bool() || style & (WS_CAPTION.0 | WS_THICKFRAME.0) != 0 {
                 return false;
             }
             let mut info = MONITORINFO {
@@ -142,7 +209,8 @@ pub fn widget_hwnd(app: &AppHandle) -> Option<isize> {
 pub fn show_notification(app: AppHandle, title: String, body: String) {
     use tauri_plugin_notification::NotificationExt;
     let title: String = title.chars().take(80).collect();
-    let body: String = body.chars().take(200).collect();
+    // Plugin notifications carry their own title and body on two lines.
+    let body: String = body.chars().take(300).collect();
     let _ = app.notification().builder().title(title).body(body).show();
 }
 
