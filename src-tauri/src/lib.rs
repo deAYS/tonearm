@@ -4,7 +4,7 @@ mod state;
 mod tray;
 mod window;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 
 pub fn run() {
@@ -42,6 +42,9 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == "settings" && matches!(event, WindowEvent::Destroyed) {
+                let _ = window.app_handle().emit("settings-visible", false);
+            }
             // The widget has no close button; Alt+F4 on it would quit, so it is ignored.
             if window.label() == "main"
                 && let WindowEvent::CloseRequested { api, .. } = event
@@ -57,6 +60,8 @@ pub fn run() {
             library::save_library_text,
             library::remove_library_file,
             library::open_library_folder,
+            library::export_skin,
+            library::open_external,
             media::media_now,
             media::media_art,
             media::media_control,

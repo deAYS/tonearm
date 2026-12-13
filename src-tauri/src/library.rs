@@ -188,9 +188,55 @@ pub fn save_library_text(
     kind: String,
     name: String,
     text: String,
+    replace: Option<bool>,
 ) -> Result<String, String> {
     let kind = Kind::parse(&kind)?;
-    save_in(&folder(&app, kind)?, kind, &name, text.as_bytes())
+    let dir = folder(&app, kind)?;
+    if replace == Some(true) && valid_name(kind, &name) && dir.join(&name).is_file() {
+        // The old version goes to the Recycle Bin so a bad update can be undone.
+        trash::delete(dir.join(&name)).map_err(|e| e.to_string())?;
+    }
+    save_in(&dir, kind, &name, text.as_bytes())
+}
+
+/// Writes an exported skin pack to a path the user picked in the save dialog.
+#[tauri::command]
+pub fn export_skin(path: String, text: String) -> Result<(), String> {
+    let lower = path.to_lowercase();
+    if !lower.ends_with(".tonearm-skin.json") {
+        return Err("Skins are saved as .tonearm-skin.json files.".into());
+    }
+    if text.len() > 8 * 1024 * 1024 {
+        return Err("The file is too large.".into());
+    }
+    fs::write(path, text).map_err(|e| e.to_string())
+}
+
+/// Opens Tonearm's own pages and the Windows taskbar settings, nothing else.
+#[tauri::command]
+pub fn open_external(app: tauri::AppHandle, target: String) -> Result<(), String> {
+    let allowed = target == "ms-settings:taskbar"
+        || target == "data"
+        || target.starts_with("https://github.com/deAYS/tonearm");
+    if !allowed {
+        return Err("Not allowed.".into());
+    }
+    let arg = if target == "data" {
+        base_dir(&app)?.to_string_lossy().into_owned()
+    } else {
+        target
+    };
+    #[cfg(windows)]
+    let program = "explorer";
+    #[cfg(target_os = "macos")]
+    let program = "open";
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let program = "xdg-open";
+    std::process::Command::new(program)
+        .arg(arg)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

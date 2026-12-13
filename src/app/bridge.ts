@@ -30,8 +30,10 @@ export const native = {
   saveState: (json: string) => invoke<void>("save_state", { json }),
   list: (kind: LibraryKind) => invoke<LibraryEntry[]>("list_library", { kind }),
   readText: (kind: LibraryKind, name: string) => invoke<string>("read_library_text", { kind, name }),
-  saveText: (kind: LibraryKind, name: string, text: string) =>
-    invoke<string>("save_library_text", { kind, name, text }),
+  saveText: (kind: LibraryKind, name: string, text: string, replace = false) =>
+    invoke<string>("save_library_text", { kind, name, text, replace }),
+  exportSkin: (path: string, text: string) => invoke<void>("export_skin", { path, text }),
+  openExternal: (target: string) => invoke<void>("open_external", { target }),
   remove: (kind: LibraryKind, name: string) => invoke<void>("remove_library_file", { kind, name }),
   openFolder: (kind: LibraryKind) => invoke<void>("open_library_folder", { kind }),
   mediaNow: () => invoke<Snapshot>("media_now"),
@@ -57,6 +59,9 @@ export interface Events {
   "skin-preview": { css: string | null };
   "widget-report": { dropped: string[]; skin: string };
   "request-report": null;
+  "widget-recenter": null;
+  "settings-visible": boolean;
+  "request-plugin-info": null;
 }
 
 export const send = <K extends keyof Events>(name: K, payload: Events[K]) => emit(name, payload);
