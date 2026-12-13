@@ -17,11 +17,16 @@ export interface Sandbox {
   run(code: string): unknown;
 }
 
+/** Bound functions report "[native code]", like the real worker built-ins the prelude checks for. */
+function native<A extends unknown[], R>(fn: (...a: A) => R): (...a: A) => R {
+  return fn.bind(undefined);
+}
+
 /**
  * Runs PRELUDE + plugin + EPILOGUE in a node:vm context shaped like a dedicated worker.
  * Timers and Date come from the test realm so vitest fake timers drive them.
  */
-export function runPlugin(source: string): Sandbox {
+export function runPlugin(source: string, opts: { before?: string } = {}): Sandbox {
   const posted: Msg[] = [];
   const listeners: Record<string, Listener[]> = {};
 
@@ -39,15 +44,15 @@ export function runPlugin(source: string): Sandbox {
     XMLHttpRequest: () => undefined,
     Notification: () => undefined,
     navigator: Object.create(navProto),
-    addEventListener(type: string, fn: Listener) {
+    addEventListener: native((type: string, fn: Listener) => {
       const list = listeners[type] ?? [];
       list.push(fn);
       listeners[type] = list;
-    },
-    setTimeout: (fn: () => void, ms?: number) => setTimeout(fn, ms),
-    clearTimeout: (h: ReturnType<typeof setTimeout>) => clearTimeout(h),
-    setInterval: (fn: () => void, ms?: number) => setInterval(fn, ms),
-    clearInterval: (h: ReturnType<typeof setInterval>) => clearInterval(h),
+    }),
+    setTimeout: native((fn: () => void, ms?: number) => setTimeout(fn, ms)),
+    clearTimeout: native((h: ReturnType<typeof setTimeout>) => clearTimeout(h)),
+    setInterval: native((fn: () => void, ms?: number) => setInterval(fn, ms)),
+    clearInterval: native((h: ReturnType<typeof setInterval>) => clearInterval(h)),
     Date,
     __post: (m: unknown) => posted.push(JSON.parse(JSON.stringify(m))),
   };
@@ -61,7 +66,9 @@ export function runPlugin(source: string): Sandbox {
       scope.indexedDB = {};
       scope.caches = {};
       scope.WebSocket = function () {};
-      scope.postMessage = function (m) { post(m); };
+      scope.postMessage = (function (m) { post(m); }).bind(null);
+      scope.OffscreenCanvas = function () {};
+      scope.OffscreenCanvas.prototype.getContext = function (kind) { return { kind: kind }; };
       Object.setPrototypeOf(globalThis, scope);
       globalThis.self = globalThis;
       delete globalThis.__post;
@@ -72,6 +79,8 @@ export function runPlugin(source: string): Sandbox {
   const fire = (type: string, event: Record<string, unknown>) => {
     for (const fn of listeners[type] ?? []) fn(event);
   };
+
+  if (opts.before) vm.runInContext(opts.before, ctx);
 
   let error: unknown;
   try {

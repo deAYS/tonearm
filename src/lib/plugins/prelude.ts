@@ -5,23 +5,48 @@
 export const PRELUDE = `(function () {
   "use strict";
   var g = self;
+  var apply = Reflect.apply;
+  var fnToString = Function.prototype.toString;
+  var keysOf = Object.keys;
+  var defineProp = Object.defineProperty;
+  var protoOf = Object.getPrototypeOf;
+  var hasOwn = Object.prototype.hasOwnProperty;
+  var freeze = Object.freeze;
+  var stringify = JSON.stringify;
+  var parse = JSON.parse;
+
+  function isNative(fn) {
+    try {
+      return typeof fn === "function" && apply(fnToString, fn, []).indexOf("[native code]") >= 0;
+    } catch (e) {
+      return false;
+    }
+  }
+  if (![fnToString, g.postMessage, g.addEventListener, g.setTimeout, g.clearTimeout, stringify, parse, freeze,
+        defineProp, keysOf, protoOf].every(isNative)) {
+    throw new Error("tonearm: the worker runtime was modified before the prelude ran");
+  }
+
   var post = g.postMessage.bind(g);
   var listen = g.addEventListener.bind(g);
   var later = g.setTimeout.bind(g);
   var cancel = g.clearTimeout.bind(g);
-  var freeze = Object.freeze;
-  var stringify = JSON.stringify;
-  var parse = JSON.parse;
+  var STORAGE_MAX = 65536;
+  var SETTINGS_MAX = 65536;
+
+  function cut(v, max) {
+    return String(v).slice(0, max);
+  }
 
   function scrub(target, name) {
     var o = target;
     while (o) {
       try { delete o[name]; } catch (e) {}
-      o = Object.getPrototypeOf(o);
+      o = protoOf(o);
     }
     try {
       if (target[name] !== undefined) {
-        Object.defineProperty(target, name, { value: undefined, writable: false, configurable: false });
+        defineProp(target, name, { value: undefined, writable: false, configurable: false });
       }
     } catch (e) {
       try { target[name] = undefined; } catch (e2) {}
@@ -30,16 +55,17 @@ export const PRELUDE = `(function () {
 
   ["fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "WebTransport", "EventSource",
    "importScripts", "Worker", "SharedWorker", "indexedDB", "caches", "BroadcastChannel",
-   "FontFace", "fonts", "Notification", "RTCPeerConnection", "postMessage"].forEach(function (n) { scrub(g, n); });
+   "FontFace", "fonts", "Notification", "RTCPeerConnection", "postMessage",
+   "webkitRequestFileSystem", "webkitRequestFileSystemSync", "webkitResolveLocalFileSystemURL"].forEach(function (n) { scrub(g, n); });
   if (g.navigator) {
-    ["storage", "locks", "gpu", "serviceWorker"].forEach(function (n) { scrub(g.navigator, n); });
+    ["storage", "locks", "gpu", "serviceWorker", "usb", "hid", "serial", "bluetooth"].forEach(function (n) { scrub(g.navigator, n); });
   }
   try {
     var canvas = g.OffscreenCanvas && g.OffscreenCanvas.prototype;
     var getContext = canvas && canvas.getContext;
     if (getContext) {
-      Object.defineProperty(canvas, "getContext", {
-        value: function (kind, opts) { return kind === "2d" ? getContext.call(this, kind, opts) : null; },
+      defineProp(canvas, "getContext", {
+        value: function (kind, opts) { return kind === "2d" ? apply(getContext, this, [kind, opts]) : null; },
         writable: false, configurable: false
       });
     }
@@ -68,7 +94,7 @@ export const PRELUDE = `(function () {
   function log(level, args) {
     var parts = [];
     for (var i = 0; i < args.length; i++) parts.push(text(args[i]));
-    post({ t: "log", level: level, message: parts.join(" ").slice(0, 4000) });
+    post({ t: "log", level: level, message: cut(parts.join(" "), 2000) });
   }
 
   function emit(event, payload) {
@@ -85,7 +111,7 @@ export const PRELUDE = `(function () {
 
   function current() {
     var out = copy(defaults) || {};
-    var keys = Object.keys(values);
+    var keys = keysOf(values);
     for (var i = 0; i < keys.length; i++) out[keys[i]] = copy(values[keys[i]]);
     return out;
   }
@@ -95,7 +121,7 @@ export const PRELUDE = `(function () {
     try { delete g.__tonearmReady; } catch (e) {}
     post({ t: "ready" });
   };
-  Object.defineProperty(g, "__tonearmReady", {
+  defineProp(g, "__tonearmReady", {
     value: function () { if (readyHook) readyHook(); },
     writable: false, configurable: true
   });
@@ -149,6 +175,11 @@ export const PRELUDE = `(function () {
       if (saveTimer !== null) cancel(saveTimer);
       saveTimer = later(function () {
         saveTimer = null;
+        var json = stringify(store);
+        if (json.length > STORAGE_MAX) {
+          log("error", ["storage is over 64 KB and was not saved"]);
+          return;
+        }
         post({ t: "storage", data: store });
       }, 300);
     }
@@ -166,32 +197,37 @@ export const PRELUDE = `(function () {
       };
     },
     slot: function (value) {
-      post({ t: "slot", text: value == null ? "" : String(value) });
+      post({ t: "slot", text: value == null ? "" : cut(value, 200) });
     },
     notify: function (n) {
-      var title = n && n.title != null ? String(n.title) : "";
-      var body = n && n.body != null ? String(n.body) : "";
+      var title = n && n.title != null ? cut(n.title, 400) : "";
+      var body = n && n.body != null ? cut(n.body, 400) : "";
       post({ t: "notify", title: title, body: body });
     },
     storage: storage,
     settings: function (schema) {
       defaults = {};
-      var keys = schema && typeof schema === "object" ? Object.keys(schema) : [];
+      var keys = schema && typeof schema === "object" ? keysOf(schema) : [];
       for (var i = 0; i < keys.length; i++) {
         var item = schema[keys[i]];
         if (item && typeof item === "object") defaults[keys[i]] = item.default;
       }
-      post({ t: "settings", schema: copy(schema) });
+      var json = stringify(schema);
+      if (json === undefined || json.length > SETTINGS_MAX) {
+        log("error", ["settings schema is too large and was ignored"]);
+        return;
+      }
+      post({ t: "settings", schema: parse(json) });
     },
     setting: function (key) {
       var k = String(key);
-      return Object.prototype.hasOwnProperty.call(values, k) ? copy(values[k]) : copy(defaults[k]);
+      return apply(hasOwn, values, [k]) ? copy(values[k]) : copy(defaults[k]);
     },
     log: function () { log("info", arguments); }
   };
-  Object.defineProperty(api, "id", { get: function () { return id; }, enumerable: true });
-  Object.defineProperty(api, "locale", { get: function () { return locale; }, enumerable: true });
-  Object.defineProperty(g, "tonearm", { value: freeze(api), writable: false, configurable: false, enumerable: true });
+  defineProp(api, "id", { get: function () { return id; }, enumerable: true });
+  defineProp(api, "locale", { get: function () { return locale; }, enumerable: true });
+  defineProp(g, "tonearm", { value: freeze(api), writable: false, configurable: false, enumerable: true });
 })();
 `;
 

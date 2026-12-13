@@ -156,4 +156,75 @@ describe("PRELUDE", () => {
       { t: "notify", title: "", body: "" },
     ]);
   });
+
+  describe("size caps", () => {
+    it("cuts slot, notify and log text before posting", () => {
+      const w = runPlugin(`
+        tonearm.slot("s".repeat(500));
+        tonearm.notify({ title: "t".repeat(900), body: "b".repeat(900) });
+        tonearm.log("l".repeat(5000));
+      `);
+      expect(w.of("slot")[0]?.text).toHaveLength(200);
+      expect(w.of("notify")[0]).toMatchObject({ title: "t".repeat(400), body: "b".repeat(400) });
+      expect(w.of("log")[0]?.message).toHaveLength(2000);
+    });
+
+    it("drops storage over 64 KB with a log line", () => {
+      const w = runPlugin("");
+      w.send(INIT);
+      w.run(`tonearm.storage.set("big", "x".repeat(65536));`);
+      vi.advanceTimersByTime(300);
+      expect(w.of("storage")).toEqual([]);
+      expect(w.of("log")[0]).toMatchObject({ level: "error", message: expect.stringContaining("storage") });
+      w.run(`tonearm.storage.set("big", "x".repeat(65536 - 30));`);
+      vi.advanceTimersByTime(300);
+      expect(w.of("storage")).toHaveLength(1);
+    });
+
+    it("drops a settings schema over the limit with a log line", () => {
+      const w = runPlugin(`tonearm.settings({ a: { type: "boolean", label: "x".repeat(70000), default: true } });`);
+      expect(w.of("settings")).toEqual([]);
+      expect(w.of("log")[0]).toMatchObject({ level: "error", message: expect.stringContaining("settings") });
+    });
+  });
+
+  it("removes the legacy file system and device APIs", () => {
+    const w = runPlugin(
+      `tonearm.log(typeof webkitRequestFileSystem, typeof webkitRequestFileSystemSync, typeof webkitResolveLocalFileSystemURL,
+        typeof navigator.usb, typeof navigator.hid, typeof navigator.serial, typeof navigator.bluetooth);`,
+      {
+        before: `
+          globalThis.webkitRequestFileSystem = function () {};
+          globalThis.webkitRequestFileSystemSync = function () {};
+          globalThis.webkitResolveLocalFileSystemURL = function () {};
+          ["usb", "hid", "serial", "bluetooth"].forEach(function (n) { navigator[n] = {}; });`,
+      },
+    );
+    expect(w.of("log")[0]?.message).toBe(Array(7).fill("undefined").join(" "));
+  });
+
+  it("keeps blocking WebGL when the plugin replaces Function.prototype.call", () => {
+    const w = runPlugin(`
+      Function.prototype.call = function () { throw new Error("hijacked"); };
+      Function.prototype.apply = function () { throw new Error("hijacked"); };
+      var c = new OffscreenCanvas();
+      tonearm.log(String(c.getContext("webgl")), String(c.getContext("webgl2")), JSON.stringify(c.getContext("2d")));
+    `);
+    expect(w.error).toBeUndefined();
+    expect(w.of("log")[0]?.message).toBe('null null {"kind":"2d"}');
+  });
+
+  describe("integrity check", () => {
+    it.each([
+      "JSON.stringify = function () { return ''; }",
+      "Object.freeze = function (o) { return o; }",
+      "globalThis.postMessage = function () {}",
+      "globalThis.addEventListener = function () {}",
+      "globalThis.setTimeout = function () {}",
+    ])("posts nothing and throws when %s", (before) => {
+      const w = runPlugin(`tonearm.slot("hi");`, { before });
+      expect(w.error).toBeDefined();
+      expect(w.posted).toEqual([]);
+    });
+  });
 });
