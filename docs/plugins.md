@@ -20,8 +20,8 @@ It cannot:
 
 - use the network: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport` and
   `RTCPeerConnection` are removed,
-- load other scripts: `importScripts` and `Worker` are removed, and the content security policy
-  blocks everything else,
+- reach the network, your files, Tauri or other plugins. The only scripts a plugin can import are
+  Tonearm's own, and those give it nothing extra: `importScripts` and `Worker` are removed,
 - use browser storage (`indexedDB`, `caches`, `navigator.storage`) or talk to other pages
   (`BroadcastChannel`, `SharedWorker`),
 - touch the widget's page, its styles or Tonearm itself,
@@ -146,12 +146,12 @@ A select's `default` must be one of its options, and a number's `default` must b
 
 - Slot: plain text, one line, 80 characters, at most 2 updates per second. Faster updates are
   merged and only the latest is shown.
-- Notifications: title 80 and body 200 characters, at most one every 30 seconds. Extra ones are
+- Notifications: title 80 and body 200 characters, at most one per 30 seconds. Extra ones are
   dropped. Tonearm always titles them "<plugin name> · Tonearm plugin" and shows your title
   and body below.
 - Storage: 64 KB of JSON in total. Larger data is not saved and an error goes to the log.
   Writes are saved 300 ms after the last `set`.
-- Messages: 64 KB each.
+- Messages: 64 KB each. More than 50 messages or 256 KB in one second stops the plugin. Log lines beyond 10 per second are dropped.
 - Control characters, invisible characters and right-to-left overrides are removed from all text.
 
 ## Example

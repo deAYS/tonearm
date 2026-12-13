@@ -62,7 +62,7 @@ interface Tonearm {
   on<E extends keyof TonearmEvents>(event: E, fn: (value: TonearmEvents[E]) => void): () => void;
   /** Needs the "slot" permission. Plain text, 80 characters, at most 2 updates per second. "" clears it. */
   slot(text: string): void;
-  /** Needs the "notify" permission. Title 80, body 200 characters, at most one every 30 seconds. */
+  /** Needs the "notify" permission. Title 80, body 200 characters, at most one per 30 seconds. */
   notify(n: { title: string; body?: string }): void;
   readonly storage: TonearmStorage;
   /** Declares the settings Tonearm shows for your plugin. Call once, at the top of the file. */
