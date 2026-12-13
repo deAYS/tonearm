@@ -1,0 +1,140 @@
+/*
+ * @name Pill
+ * @author Tonearm
+ * @description Ink capsule · cover accent
+ * @version 1.0.0
+ * @size 360x72
+ * @contract 1
+ */
+
+.ta-widget {
+  --ta-accent: var(--ta-cover-accent, #b9a6ff);
+  --ink: var(--ta-cover-ink, #000);
+  position: absolute;
+  inset: 6px;
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  background: rgb(17 16 21 / 0.94);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 4px 14px rgb(0 0 0 / 0.3);
+  color: #f2f0f5;
+}
+
+.ta-backdrop {
+  border-radius: inherit;
+  background: radial-gradient(80% 160% at 0% 50%, color-mix(in srgb, var(--ta-accent) 22%, transparent), transparent 70%);
+}
+
+/* Progress as a ring around the cover. */
+.ta-deco-1 {
+  left: 6px;
+  top: 50%;
+  width: 50px;
+  height: 50px;
+  margin-top: -25px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ta-accent) calc(var(--ta-progress, 0) * 1turn), rgb(255 255 255 / 0.1) 0);
+  -webkit-mask: radial-gradient(circle, transparent 0 22px, #000 22.5px);
+  transition: background 0.3s linear;
+}
+
+.ta-widget:not([data-has-timeline]) .ta-deco-1 {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.ta-art {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: #2a2733;
+  animation: pill-turn 12s linear infinite;
+  animation-play-state: var(--ta-play-state, running);
+}
+
+.ta-art-empty {
+  font-size: 18px;
+}
+
+@keyframes pill-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.ta-meta {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+}
+
+.ta-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ta-artist {
+  font-size: 11.5px;
+  opacity: 0.62;
+}
+
+.ta-album,
+.ta-source {
+  display: none;
+}
+
+.ta-empty-text {
+  font-size: 12.5px;
+  opacity: 0.7;
+}
+
+.ta-progress {
+  display: none;
+}
+
+.ta-controls {
+  flex: none;
+  gap: 2px;
+}
+
+.ta-controls button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 14px;
+  transition:
+    transform 0.25s var(--ta-spring),
+    background 0.2s;
+}
+
+.ta-prev {
+  display: none !important;
+}
+
+.ta-controls .ta-play {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+  background: var(--ta-accent);
+  color: var(--ink);
+}
+
+.ta-controls .ta-next:not([disabled]):hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.ta-controls button:not([disabled]):active {
+  transform: scale(0.88);
+}
+
+.ta-slot {
+  display: none;
+}

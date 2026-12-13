@@ -1,0 +1,178 @@
+/*
+ * @name Paper
+ * @author Tonearm
+ * @description Warm paper · ink
+ * @version 1.0.0
+ * @size 390x160
+ * @contract 1
+ */
+
+.ta-widget {
+  --ink: #1f1a14;
+  --paper: #f2ebdd;
+  --ta-accent: var(--ta-cover-accent, #b4532a);
+  position: absolute;
+  inset: 8px;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  background:
+    radial-gradient(rgb(70 50 20 / 0.05) 1px, transparent 1.2px) 0 0 / 5px 5px,
+    radial-gradient(rgb(70 50 20 / 0.035) 1px, transparent 1.2px) 2.5px 2.5px / 7px 7px,
+    linear-gradient(170deg, #f7f1e5, var(--paper) 60%, #e9e0cd);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.6) inset,
+    0 0 0 1px rgb(60 45 25 / 0.12),
+    0 8px 18px -6px rgb(40 28 12 / 0.35);
+  color: var(--ink);
+}
+
+/* A taped photo print. */
+.ta-art {
+  position: absolute;
+  left: 18px;
+  top: 16px;
+  width: 108px;
+  height: 116px;
+  padding: 7px 7px 15px;
+  overflow: visible;
+  background: #fffdf8;
+  box-shadow:
+    0 1px 2px rgb(40 28 12 / 0.25),
+    0 6px 14px -4px rgb(40 28 12 / 0.3);
+  rotate: -2.5deg;
+  transition: rotate 0.6s var(--ta-spring);
+}
+
+.ta-widget[data-state="playing"] .ta-art {
+  rotate: -1deg;
+}
+
+.ta-art-img,
+.ta-art-img-prev,
+.ta-art-empty {
+  top: 7px;
+  left: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 22px);
+  background: #e8dfcc;
+}
+
+.ta-art-empty {
+  color: #9b8c72;
+}
+
+.ta-deco-1 {
+  left: 52px;
+  top: 8px;
+  width: 44px;
+  height: 14px;
+  background: rgb(235 221 180 / 0.75);
+  box-shadow: 0 1px 1px rgb(40 28 12 / 0.12);
+  rotate: 4deg;
+  z-index: 2;
+}
+
+.ta-meta {
+  position: absolute;
+  left: 146px;
+  right: 18px;
+  top: 14px;
+  display: grid;
+  gap: 2px;
+}
+
+.ta-source {
+  order: 1;
+  font: 500 9px/1 var(--ta-font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a7a60;
+  margin-bottom: 5px;
+}
+
+.ta-title {
+  order: 2;
+  font: italic 400 25px/1.05 var(--ta-font-display);
+}
+
+.ta-artist {
+  order: 3;
+  font: 500 11px/1.4 var(--ta-font-mono);
+  color: #5d5141;
+}
+
+.ta-album {
+  order: 4;
+  font: 400 12px/1.2 var(--ta-font-display);
+  color: #7d6f5a;
+}
+
+.ta-empty-text {
+  order: 2;
+  font: italic 400 22px/1.1 var(--ta-font-display);
+  color: #5d5141;
+}
+
+.ta-progress {
+  position: absolute;
+  left: 146px;
+  right: 18px;
+  bottom: 40px;
+}
+
+.ta-bar {
+  height: 4px;
+  border-radius: 0;
+  background: radial-gradient(circle, rgb(31 26 20 / 0.28) 0.9px, transparent 1.2px) 0 50% / 5px 4px repeat-x;
+}
+
+.ta-fill {
+  height: 2px;
+  top: 1px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.ta-time-now,
+.ta-time-total {
+  color: #6d604c;
+  opacity: 1;
+}
+
+.ta-controls {
+  position: absolute;
+  left: 140px;
+  bottom: 8px;
+  gap: 2px;
+}
+
+.ta-controls button {
+  width: 30px;
+  height: 28px;
+  font-size: 15px;
+  border-radius: 4px;
+  color: var(--ink);
+  transition: transform 0.25s var(--ta-spring);
+}
+
+.ta-controls button:not([disabled]):hover {
+  background: rgb(31 26 20 / 0.07);
+}
+
+.ta-controls .ta-play {
+  font-size: 18px;
+}
+
+.ta-controls button:not([disabled]):active {
+  transform: scale(0.9);
+}
+
+.ta-slot {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  max-width: 120px;
+  font: italic 400 13px/1 var(--ta-font-display);
+  color: #7d6f5a;
+}

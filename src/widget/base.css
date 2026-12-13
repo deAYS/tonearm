@@ -1,0 +1,275 @@
+/* Base layer under every skin: resets, the contract's default behaviour, motion rules.
+   Skins override any of it. Order: base, skin, custom CSS. */
+
+:host {
+  --ta-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ta-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ta-font-sans: "Geist", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "Malgun Gothic", sans-serif;
+  --ta-font-mono: "Geist Mono", "Cascadia Mono", Consolas, monospace;
+  --ta-font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --ta-font-wide: "Martian Mono", "Geist Mono", monospace;
+  display: block;
+  position: relative;
+  contain: layout paint;
+}
+
+.ta-widget {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--ta-font-sans);
+  font-size: 13px;
+  line-height: 1.35;
+  color: #f3f0ea;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  opacity: 1;
+  transition: opacity 0.6s var(--ta-ease);
+}
+
+.ta-widget *,
+.ta-widget *::before,
+.ta-widget *::after {
+  box-sizing: border-box;
+}
+
+.ta-widget[data-hidden] {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+.ta-widget[data-locked] {
+  cursor: default;
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+button {
+  all: unset;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ta-accent, currentColor);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.ta-icon {
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  display: block;
+}
+
+.ta-play .ta-icon-pause,
+.ta-widget[data-state="playing"] .ta-play .ta-icon-play {
+  display: none;
+}
+
+.ta-widget[data-state="playing"] .ta-play .ta-icon-pause {
+  display: block;
+}
+
+.ta-deco {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ta-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.ta-art {
+  position: relative;
+  overflow: hidden;
+}
+
+.ta-art-img,
+.ta-art-img-prev {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ta-art-img {
+  animation: ta-art-in 0.45s var(--ta-ease) both;
+}
+
+.ta-art-img-prev {
+  opacity: 0;
+}
+
+.ta-widget[data-changing] .ta-art-img-prev {
+  opacity: 1;
+}
+
+.ta-art-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  opacity: 0.55;
+}
+
+.ta-widget[data-has-art] .ta-art-empty {
+  display: none;
+}
+
+.ta-meta {
+  min-width: 0;
+}
+
+.ta-title,
+.ta-artist {
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.ta-marquee {
+  display: inline-flex;
+  gap: 2.5em;
+  white-space: nowrap;
+}
+
+.ta-text + .ta-text {
+  display: none;
+}
+
+[data-overflow] > .ta-marquee {
+  animation: ta-marquee calc(var(--ta-overflow-px) / 32 * 1s + 3s) linear infinite;
+  animation-delay: 2s;
+  animation-play-state: var(--ta-play-state, running);
+}
+
+[data-overflow] .ta-text + .ta-text {
+  display: inline;
+}
+
+.ta-album,
+.ta-source {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ta-widget:not([data-has-album]) .ta-album {
+  display: none;
+}
+
+.ta-empty-text {
+  display: none;
+}
+
+.ta-widget[data-state="none"] .ta-empty-text {
+  display: block;
+}
+
+.ta-widget[data-state="none"] :is(.ta-title, .ta-artist, .ta-album, .ta-source) {
+  display: none;
+}
+
+.ta-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ta-widget[data-can-seek] .ta-progress {
+  cursor: pointer;
+}
+
+.ta-bar {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  overflow: hidden;
+}
+
+.ta-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(var(--ta-progress, 0));
+  background: var(--ta-accent, currentColor);
+  border-radius: inherit;
+  transition: transform 0.26s linear;
+}
+
+.ta-time-now,
+.ta-time-total {
+  font-family: var(--ta-font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.ta-widget:not([data-has-timeline]) :is(.ta-bar, .ta-time-now, .ta-time-total) {
+  visibility: hidden;
+}
+
+.ta-controls {
+  display: flex;
+  align-items: center;
+}
+
+.ta-slot {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ta-slot[data-empty] {
+  display: none;
+}
+
+@keyframes ta-marquee {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-1 * (var(--ta-overflow-px) + 2.5em)));
+  }
+}
+
+@keyframes ta-art-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.ta-widget[data-motion="reduce"],
+.ta-widget[data-motion="reduce"] *,
+.ta-widget[data-motion="reduce"] *::before,
+.ta-widget[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}

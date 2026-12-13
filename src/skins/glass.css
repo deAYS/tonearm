@@ -1,0 +1,169 @@
+/*
+ * @name Glass
+ * @author Tonearm
+ * @description Frosted cover · soft light
+ * @version 1.0.0
+ * @size 380x140
+ * @contract 1
+ */
+
+.ta-widget {
+  --ta-accent: var(--ta-cover-accent, #e9c08f);
+  --tint: var(--ta-cover-c1, #2a2632);
+  position: absolute;
+  inset: 8px;
+  width: auto;
+  height: auto;
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  grid-template-rows: 1fr auto auto;
+  column-gap: 16px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--tint) 55%, #0d0c10);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 6px 18px rgb(0 0 0 / 0.28);
+  color: #f7f4ef;
+}
+
+.ta-backdrop {
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ta-cover-c2, #4a3f5c) 70%, transparent), transparent 70%),
+    radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--ta-cover-c3, #2c3d52) 70%, transparent), transparent 70%);
+}
+
+.ta-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: var(--ta-art, none) center / cover;
+  filter: blur(26px) saturate(1.5);
+  opacity: 0.55;
+  transition: opacity 0.6s var(--ta-ease);
+}
+
+.ta-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(10 9 12 / 0.15), rgb(10 9 12 / 0.55));
+}
+
+.ta-art {
+  grid-row: 1 / 4;
+  align-self: center;
+  width: 100px;
+  height: 100px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tint) 70%, #000);
+  box-shadow:
+    0 10px 22px -6px rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  transition: transform 0.5s var(--ta-spring);
+}
+
+.ta-widget[data-state="paused"] .ta-art {
+  transform: scale(0.94);
+}
+
+.ta-meta {
+  align-self: end;
+  display: grid;
+  gap: 1px;
+}
+
+.ta-source {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  max-width: 120px;
+  font: 500 9px/1 var(--ta-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.ta-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.ta-artist {
+  font-size: 12.5px;
+  opacity: 0.72;
+}
+
+.ta-album {
+  display: none;
+}
+
+.ta-empty-text {
+  font-size: 15px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.ta-progress {
+  position: relative;
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.ta-bar {
+  height: 4px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.ta-fill {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ta-accent) 70%, #fff), var(--ta-accent));
+}
+
+.ta-controls {
+  position: relative;
+  justify-content: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+  margin-left: -6px;
+}
+
+.ta-controls button {
+  width: 30px;
+  height: 28px;
+  border-radius: 9px;
+  font-size: 15px;
+  opacity: 0.85;
+  transition:
+    background 0.2s var(--ta-ease),
+    transform 0.25s var(--ta-spring);
+}
+
+.ta-controls button:not([disabled]):hover {
+  background: rgb(255 255 255 / 0.12);
+  opacity: 1;
+}
+
+.ta-controls button:not([disabled]):active {
+  transform: scale(0.9);
+}
+
+.ta-controls .ta-play {
+  font-size: 18px;
+}
+
+.ta-slot {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  max-width: 150px;
+  font: 500 10px/1 var(--ta-font-mono);
+  opacity: 0.6;
+}
+
+.ta-widget[data-size="s"] .ta-artist {
+  font-size: 11.5px;
+}
