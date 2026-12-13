@@ -105,5 +105,5 @@ jobs:
             "--verify-tag"
           )
           if ($env:VERSION.Contains('-')) { $ghArgs += "--prerelease" }
-          gh release create @args
+          gh release create @ghArgs
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
