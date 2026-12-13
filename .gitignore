@@ -4,10 +4,6 @@ coverage
 *.log
 .env
 .env.*
-.superpowers/
-CLAUDE.md
-.claude/
-AGENTS.md
 /shots-raw/
 
 dist-release/

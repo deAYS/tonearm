@@ -18,9 +18,14 @@ page if you want to be sure it is the one built here.
 ## Get started
 
 1. Download `Tonearm_0.1.0_x64-setup.exe` from [Releases](https://github.com/deAYS/tonearm/releases)
-   and run it. A portable zip is there too; it needs WebView2, which ships with Windows 11.
-2. Play something. The widget appears in the bottom-right corner of your screen.
-3. Drag it where you want it. Right-click it for skins, Settings, lock and quit.
+   and run it.
+2. Tonearm opens Settings with a short welcome, and the widget appears in the bottom-right corner
+   of your screen. Play something.
+3. Drag the widget where you want it. Right-click it for skins, Settings, lock and quit.
+
+There is also a zip with just `tonearm.exe` and no installer. Settings still go to
+`%APPDATA%\Tonearm`, it needs WebView2 (part of Windows 11), and Windows notifications from
+plugins only work with the installer.
 
 Tonearm also lives in the tray. Windows 11 hides new tray icons under the **^** arrow; turn
 Tonearm on in **Settings → Personalization → Taskbar → Other system tray icons** to keep it in reach,
@@ -111,7 +116,8 @@ settings and limits are in [docs/plugins.md](docs/plugins.md), with TypeScript d
 ## Why not ...
 
 - **Windows' own media flyout:** it appears only when you press a media key, then disappears.
-- **FluentFlyout:** a better media flyout, but still a flyout you summon, and not skinnable.
+- **FluentFlyout:** a better media flyout, but still a flyout you summon rather than something that
+  stays on the desktop.
 - **Rainmeter with WebNowPlaying:** endlessly flexible, but it needs Rainmeter, a skin, a plugin and
   a browser extension, and skins are written in Rainmeter's own format.
 - **Spicetify:** themes the Spotify app itself, so it only helps while Spotify is open and in front.
@@ -120,8 +126,9 @@ settings and limits are in [docs/plugins.md](docs/plugins.md), with TypeScript d
 ## Privacy
 
 Tonearm has no telemetry, no account and no update check. It reads what Windows media controls
-report and keeps everything in `%APPDATA%\Tonearm`. Uninstalling leaves that folder, so delete it
-to remove your settings, skins and plugins.
+report and keeps everything in `%APPDATA%\Tonearm`. Uninstalling keeps that folder unless you tick
+**Delete the application data**. The installer downloads Microsoft's WebView2 runtime only if it
+is missing.
 
 ## Roadmap
 

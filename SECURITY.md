@@ -7,4 +7,5 @@ Most useful are ways for a plugin or skin to get out of its sandbox: reaching th
 Tauri commands, other plugins or the Settings window. The sandbox is described in
 [docs/plugins.md](docs/plugins.md) and [docs/skins.md](docs/skins.md).
 
-Tonearm has no telemetry and no update check. It talks to nothing on the network.
+Tonearm has no telemetry and no update check, and makes no network requests itself. The
+installer downloads Microsoft's WebView2 runtime only if it is missing.
