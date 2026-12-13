@@ -119,7 +119,7 @@ export const TR: Record<string, string> = {
   "That file is larger than 8 MB.": "Bu dosya 8 MB'tan büyük.",
   "Pick a .css or .tonearm-skin.json file.": "Bir .css ya da .tonearm-skin.json dosyası seç.",
   "A skin file named {name} is already there. Replace it? The old one goes to the Recycle Bin.":
-    "{name} adında bir tema dosyası zaten var. Yerine konsun mu? Eskisi Geri Dönüşüm Kutusu'na gider.",
+    "{name} adında bir tema dosyası zaten var. Değiştirilsin mi? Eskisi Geri Dönüşüm Kutusu'na gider.",
   "Replace skin?": "Tema değiştirilsin mi?",
   "Skin added.": "Tema eklendi.",
   "Skin saved.": "Tema kaydedildi.",
@@ -136,7 +136,7 @@ export const TR: Record<string, string> = {
   "Skin dev mode": "Tema geliştirme modu",
   "Re-applies the current skin file a second after you save it in your editor.":
     "Editöründe kaydettikten bir saniye sonra geçerli tema dosyasını yeniden uygular.",
-  "Preview with": "Önizleme",
+  "Preview with": "Şununla önizle",
   "Try skins against awkward cases.": "Temaları zorlu durumlarda dene.",
   "What is playing": "Çalan parça",
   "A very long title": "Çok uzun bir başlık",
@@ -179,7 +179,7 @@ export const TR: Record<string, string> = {
   "Review and turn on": "Gözden geçir ve aç",
   "Tonearm turned it off: {reason}": "Tonearm bunu kapattı: {reason}",
   "Nothing showing? Check that Windows notifications are on and Do not disturb is off.":
-    "Bir şey görünmüyor mu? Windows bildirimlerinin açık, Rahatsız etmeyin modunun kapalı olduğuna bak.",
+    "Bir şey görünmüyor mu? Windows bildirimlerinin açık, Rahatsız Etmeyin modunun kapalı olduğuna bak.",
   "Options and log": "Seçenekler ve günlük",
   "Its line is on the widget": "Satırı widget'ta",
   "Show its line on the widget": "Satırını widget'ta göster",
@@ -215,7 +215,7 @@ export const TR: Record<string, string> = {
   "Switch between the sections of this window": "Bu penceredeki bölümler arasında geçiş yap",
   "Close this window (Tonearm keeps running)": "Bu pencereyi kapat (Tonearm çalışmaya devam eder)",
   "Reset appearance when a skin went wrong": "Bir tema bozulduğunda görünümü sıfırla",
-  "Move between choices in a group": "Bir gruptaki seçenekler arasında gezin",
+  "Move between choices in a group": "Bir gruptaki seçenekler arasında gez",
   "Your data": "Verilerin",
   "Settings, skins and plugins live here. Uninstalling keeps this folder; delete it to remove everything.":
     "Ayarlar, temalar ve eklentiler burada durur. Kaldırma bu klasörü silmez; her şeyi kaldırmak için klasörü sil.",
