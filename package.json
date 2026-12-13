@@ -24,7 +24,7 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
-    "solid-js": "^1.9.3",
+    "solid-js": "^2.0.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,7 +33,7 @@
     "@tauri-apps/cli": "^2",
     "@types/node": "^26.6.12",
     "jsdom": "^31.2.0",
-    "typescript": "~6.0.3",
+    "typescript": "~7.0.2",
     "vite": "^8.0.16",
     "vite-plugin-solid": "^2.11.12",
     "vitest": "^5.1.2"
