@@ -190,6 +190,15 @@ export const TR: Record<string, string> = {
   Log: "Günlük",
   "Files that could not load": "Yüklenemeyen dosyalar",
 
+  // Built-in plugins (passed through t() by name)
+  "Listening log": "Dinleme günlüğü",
+  "Counts what you play each day and shows it on the widget.": "Her gün ne çaldığını sayar ve widget'ta gösterir.",
+  "Ends at": "Bitiş saati",
+  "Shows the time the current track ends, or the time left.": "Çalan parçanın biteceği saati ya da kalan süreyi gösterir.",
+  "Track toast": "Parça bildirimi",
+  "Shows a notification when a new track has been playing for a few seconds.":
+    "Yeni bir parça birkaç saniye çaldığında bildirim gösterir.",
+
   // General
   General: "Genel",
   "Language, animations, startup and the rest.": "Dil, animasyonlar, başlangıç ve geri kalanı.",

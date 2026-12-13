@@ -259,8 +259,9 @@
 .ta-slot {
   position: absolute;
   right: 18px;
-  bottom: 24px;
-  max-width: 110px;
+  top: 26px;
+  max-width: 120px;
+  text-align: right;
   font: 500 9.5px/1 var(--ta-font-mono);
   color: #d9ccb6;
   opacity: 0.65;

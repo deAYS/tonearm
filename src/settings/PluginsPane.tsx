@@ -223,7 +223,7 @@ export function PluginsPane() {
               <article class="plugin" aria-labelledby={`p-${p.meta.id}`}>
                 <header>
                   <div style={{ flex: 1 }}>
-                    <h3 id={`p-${p.meta.id}`}>{p.meta.name}</h3>
+                    <h3 id={`p-${p.meta.id}`}>{p.meta.builtin ? t(p.meta.name) : p.meta.name}</h3>
                     <div class="by">
                       {p.meta.builtin ? t("Built-in") : (p.meta.author || t("unknown author"))} · {p.meta.version || "0"} ·{" "}
                       {p.meta.builtin ? p.meta.id : p.meta.file}
@@ -231,7 +231,7 @@ export function PluginsPane() {
                   </div>
                   <Switch checked={on()} label={p.meta.name} onChange={(v) => (v ? void turnOn(p) : turnOff(p.meta.id))} />
                 </header>
-                <p class="desc">{p.meta.description}</p>
+                <p class="desc">{p.meta.builtin ? t(p.meta.description) : p.meta.description}</p>
                 <ul class="perms">
                   <For each={p.meta.permissions}>{(perm) => <li>· {t(PERMISSION_TEXT[perm])}</li>}</For>
                 </ul>

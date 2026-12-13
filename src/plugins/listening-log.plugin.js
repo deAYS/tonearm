@@ -1,6 +1,6 @@
 // @id listening-log
 // @name Listening log
-// @description Counts what you play each day and shows it in the slot.
+// @description Counts what you play each day and shows it on the widget.
 // @author Tonearm
 // @version 1.0.0
 // @permissions track, slot
