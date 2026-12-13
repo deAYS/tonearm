@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tonearm test player</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; background: #15131a; color: #eee; max-width: 520px; margin: 48px auto; }
+  img { width: 160px; border-radius: 8px; display: block; margin-bottom: 12px; }
+  button { font: inherit; padding: 6px 14px; margin-right: 6px; }
+  p { color: #aaa; }
+</style>
+</head>
+<body>
+<h1>Tonearm test player</h1>
+<p>Plays generated tones with made-up track names and covers, and reports them to Windows media controls, so Tonearm has something to show without a music app. Open it in Edge or Chrome and press Play.</p>
+<img id="cover" alt="">
+<div id="now"></div>
+<p>
+  <button id="prev">Previous</button>
+  <button id="play">Play</button>
+  <button id="next">Next</button>
+</p>
+<audio id="audio"></audio>
+<script>
+  const TRACKS = [
+    { title: "Low Tide", artist: "Marlow Field", album: "Harbour Lights", cover: "low-tide.png", notes: [220, 277.18, 329.63] },
+    { title: "Paper Lanterns", artist: "The Quiet Season", album: "Paper Lanterns", cover: "paper-lanterns.png", notes: [196, 246.94, 293.66] },
+    { title: "Sodium Glow", artist: "Night Bus Choir", album: "Last Stop", cover: "sodium-glow.png", notes: [174.61, 220, 261.63] },
+  ];
+  const SECONDS = 214;
+  const RATE = 22050;
+  const audio = document.getElementById("audio");
+  let index = 0;
+
+  function wav(notes) {
+    const n = SECONDS * RATE;
+    const buf = new ArrayBuffer(44 + n * 2);
+    const v = new DataView(buf);
+    const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      let s = 0;
+      notes.forEach((f, k) => { s += Math.sin(2 * Math.PI * f * t) * (0.5 + 0.5 * Math.sin(t * (0.3 + k * 0.17))); });
+      const fade = Math.min(1, t / 2, (SECONDS - t) / 2);
+      v.setInt16(44 + i * 2, (s / notes.length) * 0.18 * fade * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+
+  function load(i, play) {
+    index = (i + TRACKS.length) % TRACKS.length;
+    const t = TRACKS[index];
+    if (audio.src) URL.revokeObjectURL(audio.src);
+    audio.src = wav(t.notes);
+    document.getElementById("cover").src = t.cover;
+    document.getElementById("now").textContent = `${t.title} · ${t.artist}`;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.title, artist: t.artist, album: t.album,
+      artwork: [{ src: new URL(t.cover, location.href).href, sizes: "512x512", type: "image/png" }],
+    });
+    if (play) audio.play();
+  }
+
+  function position() {
+    if (!isFinite(audio.duration)) return;
+    navigator.mediaSession.setPositionState({ duration: audio.duration, position: audio.currentTime, playbackRate: audio.playbackRate });
+  }
+
+  audio.addEventListener("loadedmetadata", position);
+  audio.addEventListener("seeked", position);
+  audio.addEventListener("play", () => { navigator.mediaSession.playbackState = "playing"; position(); });
+  audio.addEventListener("pause", () => { navigator.mediaSession.playbackState = "paused"; position(); });
+  audio.addEventListener("ended", () => load(index + 1, true));
+
+  const ms = navigator.mediaSession;
+  ms.setActionHandler("play", () => audio.play());
+  ms.setActionHandler("pause", () => audio.pause());
+  ms.setActionHandler("previoustrack", () => load(index - 1, true));
+  ms.setActionHandler("nexttrack", () => load(index + 1, true));
+  ms.setActionHandler("seekto", (d) => { audio.currentTime = d.seekTime; });
+
+  document.getElementById("play").onclick = () => (audio.paused ? audio.play() : audio.pause());
+  document.getElementById("prev").onclick = () => load(index - 1, true);
+  document.getElementById("next").onclick = () => load(index + 1, true);
+
+  const start = Number(new URLSearchParams(location.search).get("track") || 0);
+  load(start, new URLSearchParams(location.search).has("autoplay"));
+</script>
+</body>
+</html>
