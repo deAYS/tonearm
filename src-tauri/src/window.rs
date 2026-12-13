@@ -54,8 +54,9 @@ mod native {
     use windows::Win32::UI::WindowsAndMessaging::{
         GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW,
         GetWindowRect, GetWindowThreadProcessId, IsZoomed, PostMessageW, STYLESTRUCT,
-        SetForegroundWindow, SetWindowLongPtrW, WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_STYLECHANGING,
-        WS_CAPTION, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
+        SWP_NOACTIVATE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowLongPtrW, WA_INACTIVE,
+        WINDOWPOS, WM_ACTIVATE, WM_APP, WM_STYLECHANGING, WM_WINDOWPOSCHANGING, WS_CAPTION,
+        WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
     };
 
     const GIVE_BACK: u32 = WM_APP + 41;
@@ -76,6 +77,7 @@ mod native {
     /// WebView2 also focuses itself on click, which activates the widget despite
     /// WS_EX_NOACTIVATE; the foreground then goes straight back to the window the user was
     /// in. Right-clicks keep it, because the context menu needs the widget in front.
+    /// Showing the window never activates it, so it does not take focus at sign-in.
     unsafe extern "system" fn widget_proc(
         hwnd: HWND,
         msg: u32,
@@ -88,6 +90,12 @@ mod native {
             // SAFETY: for WM_STYLECHANGING, lparam points to a STYLESTRUCT.
             let s = unsafe { &mut *(lparam.0 as *mut STYLESTRUCT) };
             s.styleNew = (s.styleNew | TOOL) & !WS_EX_APPWINDOW.0;
+        } else if msg == WM_WINDOWPOSCHANGING {
+            // SAFETY: for WM_WINDOWPOSCHANGING, lparam points to a WINDOWPOS.
+            let pos = unsafe { &mut *(lparam.0 as *mut WINDOWPOS) };
+            if pos.flags.contains(SWP_SHOWWINDOW) {
+                pos.flags |= SWP_NOACTIVATE;
+            }
         } else if msg == WM_ACTIVATE && (wparam.0 & 0xffff) as u32 != WA_INACTIVE {
             let previous = HWND(lparam.0 as *mut _);
             // SAFETY: plain state query.
