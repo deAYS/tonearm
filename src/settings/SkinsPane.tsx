@@ -1,4 +1,4 @@
-import { ask, save } from "@tauri-apps/plugin-dialog";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { native, on as onEvent, send } from "../app/bridge";
 import { listSkins, type LoadedSkin, loadSkin, type SkinInfo } from "../app/skins";
@@ -10,7 +10,7 @@ import { Row, Switch, SwitchRow, showToast } from "./ui";
 
 const CARD_W = 268;
 const CARD_H = 160;
-const fit = (s: LoadedSkin | undefined) => (s ? Math.min(1, CARD_W / s.header.width, CARD_H / s.header.height) : 1);
+const fitZoom = (s: LoadedSkin | undefined) => (s ? Math.min(1, CARD_W / s.header.width, CARD_H / s.header.height) : 1);
 
 function SkinCard(props: { info: SkinInfo; selected: boolean; sample: Fixture; onPick: () => void }) {
   const [skin] = createResource(() => props.info.id, (id) => loadSkin(id).catch(() => null));
@@ -28,7 +28,7 @@ function SkinCard(props: { info: SkinInfo; selected: boolean; sample: Fixture; o
     >
       <div class="stage" aria-hidden="true" inert>
         <Show when={skin()}>
-          <Preview skin={skin()!} zoom={fit(skin()!)} sample={props.sample} animate={hover() || props.selected} />
+          <Preview skin={skin()!} zoom={fitZoom(skin()!)} sample={props.sample} animate={hover() || props.selected} />
         </Show>
       </div>
       <div class="meta">
@@ -110,16 +110,10 @@ export function SkinsPane() {
       css = pack?.ok ? pack.pack.css : text;
       assets = pack?.ok ? pack.pack.assets : undefined;
     }
-    const path = await save({
-      defaultPath: `${info.header.name}.tonearm-skin.json`,
-      filters: [{ name: "Tonearm skin", extensions: ["json"] }],
-    });
-    if (!path) return;
-    const target = path.toLowerCase().endsWith(".tonearm-skin.json") ? path : path.replace(/(\.json)?$/i, ".tonearm-skin.json");
     const header = parseSkinHeader(css, info.file);
     await native
       .exportSkin(
-        target,
+        info.header.name,
         makePack({
           name: info.header.name,
           author: header.author,
@@ -130,7 +124,7 @@ export function SkinsPane() {
           assets,
         }),
       )
-      .then(() => showToast(t("Skin saved.")))
+      .then((saved) => saved && showToast(t("Skin saved.")))
       .catch((e) => showToast(String(e)));
     loaded.revoke();
   }

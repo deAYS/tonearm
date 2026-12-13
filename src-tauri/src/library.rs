@@ -199,17 +199,43 @@ pub fn save_library_text(
     save_in(&dir, kind, &name, text.as_bytes())
 }
 
-/// Writes an exported skin pack to a path the user picked in the save dialog.
+/// Asks where to save an exported skin pack and writes it there. The path never comes from the page.
 #[tauri::command]
-pub fn export_skin(path: String, text: String) -> Result<(), String> {
-    let lower = path.to_lowercase();
-    if !lower.ends_with(".tonearm-skin.json") {
-        return Err("Skins are saved as .tonearm-skin.json files.".into());
-    }
+pub async fn export_skin(
+    app: tauri::AppHandle,
+    name: String,
+    text: String,
+) -> Result<bool, String> {
+    use tauri_plugin_dialog::DialogExt;
     if text.len() > 8 * 1024 * 1024 {
         return Err("The file is too large.".into());
     }
-    fs::write(path, text).map_err(|e| e.to_string())
+    let safe: String = name
+        .chars()
+        .filter(|c| !c.is_control() && !"\\/:*?\"<>|".contains(*c))
+        .take(60)
+        .collect();
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Tonearm skin", &["json"])
+        .set_file_name(format!("{}.tonearm-skin.json", safe.trim()))
+        .blocking_save_file();
+    let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
+        return Ok(false);
+    };
+    let path = if path
+        .to_string_lossy()
+        .to_lowercase()
+        .ends_with(".tonearm-skin.json")
+    {
+        path
+    } else {
+        path.with_extension("tonearm-skin.json")
+    };
+    fs::write(path, text)
+        .map(|_| true)
+        .map_err(|e| e.to_string())
 }
 
 /// Opens Tonearm's own pages and the Windows taskbar settings, nothing else.
