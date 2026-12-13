@@ -17,6 +17,8 @@ export interface Snapshot {
   canPrevious: boolean;
   canSeek: boolean;
   artVersion: number;
+  /** A fullscreen app covers the widget's screen. */
+  fullscreen: boolean;
 }
 
 export const EMPTY: Snapshot = {
@@ -35,6 +37,7 @@ export const EMPTY: Snapshot = {
   canPrevious: false,
   canSeek: false,
   artVersion: 0,
+  fullscreen: false,
 };
 
 /** Players report the position only now and then; between reports it is extrapolated. */
