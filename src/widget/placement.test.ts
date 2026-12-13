@@ -9,7 +9,7 @@ const { clampInto, targetPosition } = await import("./placement");
 
 const area = { x: 0, y: 0, w: 1920, h: 1040 };
 const screen = (over: Partial<Record<string, unknown>> = {}) => ({
-  name: "\\.\DISPLAY1",
+  name: "DISPLAY1",
   x: 0,
   y: 0,
   width: 1920,
@@ -47,8 +47,8 @@ describe("targetPosition", () => {
   });
 
   it("returns to the saved spot on a screen that is still connected", () => {
-    const left = screen({ name: "\\.\DISPLAY2", x: -1280, width: 1280, height: 1024, workX: -1280, workWidth: 1280, workHeight: 984 });
-    const p = targetPosition([screen(), left], { "\\.\DISPLAY2|1280x1024": { x: 40, y: 60 } }, 380, 140, 1);
+    const left = screen({ name: "DISPLAY2", x: -1280, width: 1280, height: 1024, workX: -1280, workWidth: 1280, workHeight: 984 });
+    const p = targetPosition([screen(), left], { "DISPLAY2|1280x1024":{ x: 40, y: 60 } }, 380, 140, 1);
     expect(p).toEqual({ x: -1240, y: 60 });
   });
 
