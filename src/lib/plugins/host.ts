@@ -2,12 +2,14 @@ import { cleanText, type Permission, type PluginMeta } from "./header";
 import { buildScript } from "./prelude";
 import {
   type HostMessage,
+  isStorageMessage,
   jsonSize,
   type Locale,
-  MAX_MESSAGE,
-  type Message,
+    type Message,
   type Playback,
+  messageLimit,
   parseMessage,
+  roughSize,
   type SettingsSchema,
   type Track,
 } from "./protocol";
@@ -47,6 +49,9 @@ export const NOTIFY_TITLE_MAX = 80;
 export const NOTIFY_BODY_MAX = 200;
 export const STORAGE_MAX = 65536;
 const LOG_MAX = 2000;
+export const BUDGET_MESSAGES = 50;
+export const BUDGET_BYTES = 256 * 1024;
+export const LOG_PER_SECOND = 10;
 
 const NEEDS: Partial<Record<Message["t"], Permission>> = { slot: "slot", notify: "notify" };
 
@@ -62,9 +67,12 @@ interface Running {
   slotTimer: ReturnType<typeof setTimeout> | null;
   lastNotify: number | null;
   warned: Set<string>;
+  budget: { at: number; size: number }[];
+  logTimes: number[];
+  logDropped: boolean;
 }
 
-function defaultCreateWorker(source: string): WorkerLike {
+export function defaultCreateWorker(source: string): WorkerLike {
   const url = URL.createObjectURL(new Blob([buildScript(source)], { type: "text/javascript" }));
   try {
     return new Worker(url) as unknown as WorkerLike;
@@ -77,10 +85,6 @@ function errorText(e: unknown): string {
   if (e instanceof Error) return e.message;
   if (e && typeof e === "object" && "message" in e && typeof e.message === "string") return e.message;
   return String(e);
-}
-
-function isStorageMessage(raw: unknown): boolean {
-  return !!raw && typeof raw === "object" && (raw as { t?: unknown }).t === "storage";
 }
 
 export class PluginHost {
@@ -115,6 +119,9 @@ export class PluginHost {
       slotTimer: null,
       lastNotify: null,
       warned: new Set(),
+      budget: [],
+      logTimes: [],
+      logDropped: false,
     };
     this.plugins.set(meta.id, p);
     worker.onmessage = (e) => {
@@ -218,9 +225,14 @@ export class PluginHost {
 
   private receive(p: Running, raw: unknown): void {
     const id = p.meta.id;
-    const msg = parseMessage(raw);
+    const size = roughSize(raw, BUDGET_BYTES + 1);
+    if (this.overBudget(p, size)) {
+      this.fail(p, "sent too many messages");
+      return;
+    }
+    const msg = size > messageLimit(raw) ? null : parseMessage(raw);
     if (!msg) {
-      if (isStorageMessage(raw) && jsonSize(raw) > MAX_MESSAGE) {
+      if (isStorageMessage(raw) && (size > messageLimit(raw) || jsonSize(raw) > messageLimit(raw))) {
         this.cb.log(id, "error", "storage is over 64 KB and was not saved");
       } else {
         this.warnOnce(p, "invalid", "ignored an invalid message from the plugin");
@@ -246,8 +258,7 @@ export class PluginHost {
         this.notify(p, msg.title, msg.body);
         break;
       case "storage": {
-        const size = jsonSize(msg.data);
-        if (size > STORAGE_MAX) {
+        if (jsonSize(msg.data) > STORAGE_MAX) {
           this.cb.log(id, "error", "storage is over 64 KB and was not saved");
         } else {
           this.cb.storageSave(id, JSON.parse(JSON.stringify(msg.data)));
@@ -258,9 +269,33 @@ export class PluginHost {
         this.cb.schema(id, msg.schema);
         break;
       case "log":
-        this.cb.log(id, msg.level, cleanText(msg.message, LOG_MAX));
+        this.log(p, msg.level, msg.message);
         break;
     }
+  }
+
+  private overBudget(p: Running, size: number): boolean {
+    const t = this.now();
+    p.budget = p.budget.filter((m) => t - m.at < 1000);
+    p.budget.push({ at: t, size });
+    let total = 0;
+    for (const m of p.budget) total += m.size;
+    return p.budget.length > BUDGET_MESSAGES || total > BUDGET_BYTES;
+  }
+
+  private log(p: Running, level: "info" | "error", message: string): void {
+    const t = this.now();
+    p.logTimes = p.logTimes.filter((x) => t - x < 1000);
+    if (p.logTimes.length >= LOG_PER_SECOND) {
+      if (!p.logDropped) {
+        p.logDropped = true;
+        this.cb.log(p.meta.id, "error", "log lines dropped: at most 10 per second");
+      }
+      return;
+    }
+    p.logDropped = false;
+    p.logTimes.push(t);
+    this.cb.log(p.meta.id, level, cleanText(message, LOG_MAX));
   }
 
   private slot(p: Running, text: string): void {

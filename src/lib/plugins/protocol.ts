@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const MAX_MESSAGE = 65536;
+/** Room for `{"t":"storage","data":}` around 64 KB of data. */
+export const STORAGE_ENVELOPE = 64;
 
 export interface Track {
   title: string;
@@ -86,9 +88,47 @@ export function jsonSize(raw: unknown): number {
   }
 }
 
-/** Validates a message from a plugin worker; null for anything malformed or larger than 64 KB. */
+/**
+ * Cheap lower-bound size of a value without serialising it: string and key lengths plus a
+ * few bytes per node. Stops early and returns Infinity past `limit` or on very large or deep values.
+ */
+export function roughSize(raw: unknown, limit: number): number {
+  let size = 0;
+  let nodes = 0;
+  const stack: unknown[] = [raw];
+  while (stack.length > 0) {
+    const v = stack.pop();
+    if (++nodes > 20_000) return Number.POSITIVE_INFINITY;
+    size += 1;
+    if (typeof v === "string") size += v.length + 1;
+    else if (v && typeof v === "object") {
+      if (Array.isArray(v)) {
+        for (const item of v) stack.push(item);
+      } else {
+        for (const key of Object.keys(v)) {
+          size += key.length + 3;
+          stack.push((v as Record<string, unknown>)[key]);
+        }
+      }
+    }
+    if (size > limit) return Number.POSITIVE_INFINITY;
+  }
+  return size;
+}
+
+export function isStorageMessage(raw: unknown): boolean {
+  return !!raw && typeof raw === "object" && (raw as { t?: unknown }).t === "storage";
+}
+
+/** Largest message the host looks at; storage gets its 64 KB of data plus the envelope. */
+export function messageLimit(raw: unknown): number {
+  return isStorageMessage(raw) ? MAX_MESSAGE + STORAGE_ENVELOPE : MAX_MESSAGE;
+}
+
+/** Validates a message from a plugin worker; null for anything malformed or too large. */
 export function parseMessage(raw: unknown): Message | null {
-  if (jsonSize(raw) > MAX_MESSAGE) return null;
+  if (roughSize(raw, messageLimit(raw) * 2) === Number.POSITIVE_INFINITY) return null;
+  if (jsonSize(raw) > messageLimit(raw)) return null;
   const r = Message.safeParse(raw);
   return r.success ? r.data : null;
 }

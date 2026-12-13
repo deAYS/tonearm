@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Permission, PluginMeta } from "./header";
-import { type HostCallbacks, type Playback, PluginHost, type Track, type WorkerLike } from "./host";
+import {
+  defaultCreateWorker,
+  type HostCallbacks,
+  type Playback,
+  PluginHost,
+  STORAGE_MAX,
+  type Track,
+  type WorkerLike,
+} from "./host";
+import { PRELUDE } from "./prelude";
 
 class FakeWorker implements WorkerLike {
   sent: Record<string, unknown>[] = [];
@@ -182,12 +191,75 @@ describe("PluginHost", () => {
     it("refuses storage over 64 KB", () => {
       const w = start("demo", []);
       w.emit({ t: "storage", data: { big: "x".repeat(70_000) } });
-      w.emit({ t: "storage", data: { big: "x".repeat(65_520) } });
+      w.emit({ t: "storage", data: { big: "x".repeat(STORAGE_MAX) } });
       expect(cb.storageSave).not.toHaveBeenCalled();
       expect(cb.log.mock.calls).toEqual([
         ["demo", "error", expect.stringContaining("64 KB")],
         ["demo", "error", expect.stringContaining("64 KB")],
       ]);
+    });
+  });
+
+  describe("storage boundary", () => {
+    const withSize = (n: number) => ({ k: "x".repeat(n - JSON.stringify({ k: "" }).length) });
+
+    it("accepts exactly 65536 bytes of data and rejects 65537", () => {
+      const w = start("demo", []);
+      w.emit({ t: "storage", data: withSize(STORAGE_MAX) });
+      expect(cb.storageSave).toHaveBeenCalledTimes(1);
+      w.emit({ t: "storage", data: withSize(STORAGE_MAX + 1) });
+      expect(cb.storageSave).toHaveBeenCalledTimes(1);
+      expect(cb.log).toHaveBeenCalledWith("demo", "error", expect.stringContaining("64 KB"));
+    });
+  });
+
+  describe("flooding", () => {
+    it("allows 50 messages in a second (ready included) and stops the plugin on the 51st", () => {
+      const w = start("demo", []);
+      for (let i = 0; i < 49; i++) w.emit({ t: "pong", n: i });
+      expect(cb.failed).not.toHaveBeenCalled();
+      w.emit({ t: "pong", n: 51 });
+      expect(cb.failed).toHaveBeenCalledWith("demo", "sent too many messages");
+      expect(w.terminated).toBe(true);
+    });
+
+    it("starts counting again after a second", () => {
+      const w = start("demo", []);
+      for (let i = 0; i < 40; i++) w.emit({ t: "pong", n: i });
+      vi.advanceTimersByTime(1001);
+      w.autoPong = false;
+      for (let i = 0; i < 40; i++) w.emit({ t: "pong", n: i });
+      expect(cb.failed).not.toHaveBeenCalled();
+    });
+
+    it("stops the plugin that sends more than 256 KB in a second", () => {
+      const w = start("demo", ["slot"]);
+      for (let i = 0; i < 4; i++) w.emit({ t: "log", level: "info", message: "x".repeat(60_000) });
+      expect(cb.failed).not.toHaveBeenCalled();
+      w.emit({ t: "log", level: "info", message: "x".repeat(60_000) });
+      expect(cb.failed).toHaveBeenCalledWith("demo", "sent too many messages");
+    });
+
+    it("checks string lengths before turning a message into JSON", () => {
+      const w = start("demo", ["slot"]);
+      const spy = vi.spyOn(JSON, "stringify");
+      const huge = { t: "slot", text: "x".repeat(100_000) };
+      w.emit(huge);
+      expect(spy.mock.calls.some(([v]) => v === huge)).toBe(false);
+      spy.mockRestore();
+      expect(cb.slot).not.toHaveBeenCalled();
+      expect(cb.log).toHaveBeenCalledWith("demo", "error", expect.stringContaining("invalid message"));
+    });
+
+    it("forwards at most 10 log lines per second and notes the drop once", () => {
+      const w = start("demo", []);
+      for (let i = 0; i < 30; i++) w.emit({ t: "log", level: "info", message: `line ${i}` });
+      const lines = cb.log.mock.calls.map((c) => c[2]);
+      expect(lines.filter((l) => /^line /.test(l))).toHaveLength(10);
+      expect(lines.filter((l) => /log lines dropped/.test(l))).toHaveLength(1);
+      vi.advanceTimersByTime(1001);
+      w.emit({ t: "log", level: "info", message: "again" });
+      expect(cb.log).toHaveBeenLastCalledWith("demo", "info", "again");
     });
   });
 
@@ -299,5 +371,50 @@ describe("PluginHost", () => {
     start("c", []);
     host.dispose();
     expect(host.running()).toEqual([]);
+  });
+});
+
+describe("defaultCreateWorker", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("builds the worker from the prelude plus the plugin and revokes the URL", () => {
+    const parts: unknown[][] = [];
+    class FakeBlob {
+      constructor(p: unknown[]) {
+        parts.push(p);
+      }
+    }
+    const urls = { createObjectURL: vi.fn(() => "blob:fake"), revokeObjectURL: vi.fn() };
+    const made: string[] = [];
+    class FakeWorker2 {
+      constructor(url: string) {
+        made.push(url);
+        expect(urls.revokeObjectURL).not.toHaveBeenCalled();
+      }
+    }
+    vi.stubGlobal("Blob", FakeBlob);
+    vi.stubGlobal("URL", urls);
+    vi.stubGlobal("Worker", FakeWorker2);
+
+    const w = defaultCreateWorker("plugin();");
+    expect(w).toBeInstanceOf(FakeWorker2);
+    expect(made).toEqual(["blob:fake"]);
+    const script = String(parts[0]?.[0]);
+    expect(script.startsWith(PRELUDE)).toBe(true);
+    expect(script).toContain("plugin();");
+    expect(urls.revokeObjectURL).toHaveBeenCalledWith("blob:fake");
+  });
+
+  it("revokes the URL when the worker cannot be created", () => {
+    const urls = { createObjectURL: vi.fn(() => "blob:fake"), revokeObjectURL: vi.fn() };
+    vi.stubGlobal("Blob", class {});
+    vi.stubGlobal("URL", urls);
+    vi.stubGlobal("Worker", () => {
+      throw new Error("no");
+    });
+    expect(() => defaultCreateWorker("")).toThrow();
+    expect(urls.revokeObjectURL).toHaveBeenCalledWith("blob:fake");
   });
 });
