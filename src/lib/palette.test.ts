@@ -26,23 +26,23 @@ describe("extractPalette", () => {
   it("returns the only colour of a flat cover", () => {
     const p = extractPalette(image(32, 32, () => [200, 40, 40]));
     expect(near(p.accent, [200, 40, 40])).toBe(true);
-    expect(near(p.colors[0], [200, 40, 40])).toBe(true);
+    expect(near(p.colors[0]!, [200, 40, 40])).toBe(true);
   });
 
   it("puts the dominant colour first and picks the vivid one as accent", () => {
     const p = extractPalette(image(40, 40, (x) => (x < 28 ? [20, 30, 60] : [240, 150, 40])));
-    expect(near(p.colors[0], [20, 30, 60])).toBe(true);
+    expect(near(p.colors[0]!, [20, 30, 60])).toBe(true);
     expect(near(p.accent, [240, 150, 40])).toBe(true);
   });
 
   it("ignores black letterbox bars", () => {
     const p = extractPalette(image(40, 40, (_x, y) => (y < 8 || y >= 32 ? [0, 0, 0] : [60, 170, 90])));
-    expect(near(p.colors[0], [60, 170, 90])).toBe(true);
+    expect(near(p.colors[0]!, [60, 170, 90])).toBe(true);
   });
 
   it("ignores transparent pixels", () => {
     const p = extractPalette(image(20, 20, (x) => (x < 15 ? null : [90, 60, 200])));
-    expect(near(p.colors[0], [90, 60, 200])).toBe(true);
+    expect(near(p.colors[0]!, [90, 60, 200])).toBe(true);
   });
 
   it("returns three distinct colours when the cover has them", () => {
