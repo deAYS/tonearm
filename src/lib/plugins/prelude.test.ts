@@ -77,7 +77,7 @@ describe("PRELUDE", () => {
     expect(w.of("settings")[0]).toMatchObject({ t: "settings", schema: { album: { default: true } } });
   });
 
-  it("fires settings at init and on change, and follows locale changes", () => {
+  it("fires settings at init, on change and when the language changes, so plugins re-render", () => {
     const w = runPlugin(`
       tonearm.settings({ album: { type: "boolean", label: "Album", default: false } });
       tonearm.on("settings", function (v) { tonearm.log(JSON.stringify(v)); });
@@ -87,6 +87,7 @@ describe("PRELUDE", () => {
     w.send({ t: "locale", locale: "en" });
     expect(w.of("log").map((m) => m.message)).toEqual([
       JSON.stringify({ album: false, show: "artist" }),
+      JSON.stringify({ album: true }),
       JSON.stringify({ album: true }),
     ]);
     expect(w.run("[tonearm.setting('album'), tonearm.locale]")).toEqual([true, "en"]);

@@ -142,6 +142,7 @@ export const PRELUDE = `(function () {
         break;
       case "locale":
         locale = m.locale === "tr" ? "tr" : "en";
+        emit("settings", current());
         break;
       case "track":
         emit("track", m.track);

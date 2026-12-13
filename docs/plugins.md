@@ -118,7 +118,7 @@ All of it lives on the global `tonearm` object, which cannot be changed.
 | `at` | `Date.now()` when Tonearm sent the event. While playing, the position now is `positionMs + (Date.now() - at)`. |
 
 `settings`: an object with the current value of every setting, defaults included. Fires once at
-start and after each change.
+start, after each change, and when the user switches language, so redraw your text in it.
 
 When a plugin is turned on, it gets the current track and playback right away.
 
