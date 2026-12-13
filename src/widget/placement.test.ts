@@ -5,7 +5,7 @@ vi.mock("@tauri-apps/api/dpi", () => ({}));
 vi.mock("../app/store", () => ({ update: () => {}, state: () => ({}) }));
 vi.mock("../app/bridge", () => ({ native: {} }));
 
-const { clampInto, targetPosition } = await import("./placement");
+const { anchoredPosition, clampInto, targetPosition } = await import("./placement");
 
 const area = { x: 0, y: 0, w: 1920, h: 1040 };
 const screen = (over: Partial<Record<string, unknown>> = {}) => ({
@@ -31,6 +31,20 @@ describe("clampInto", () => {
   it("pulls a widget back from a screen edge it crossed", () => {
     expect(clampInto(1800, 1000, 380, 140, area)).toEqual({ x: 1540, y: 900 });
     expect(clampInto(-50, -10, 380, 140, area)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("anchoredPosition", () => {
+  it("keeps the bottom-right corner when a widget near that corner grows", () => {
+    expect(anchoredPosition({ x: 1516, y: 876 }, 380, 140, 470, 200, area)).toEqual({ x: 1426, y: 816 });
+  });
+
+  it("keeps the top-left corner when a widget near that corner grows", () => {
+    expect(anchoredPosition({ x: 40, y: 40 }, 380, 140, 470, 200, area)).toEqual({ x: 40, y: 40 });
+  });
+
+  it("still keeps the widget on screen", () => {
+    expect(anchoredPosition({ x: 1700, y: 20 }, 200, 60, 600, 300, area)).toEqual({ x: 1300, y: 20 });
   });
 });
 

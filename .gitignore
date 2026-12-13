@@ -9,3 +9,5 @@ CLAUDE.md
 .claude/
 AGENTS.md
 /shots-raw/
+
+dist-release/

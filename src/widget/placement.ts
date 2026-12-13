@@ -25,8 +25,34 @@ export function clampInto(x: number, y: number, w: number, h: number, area: Rect
 
 const workArea = (s: Screen): Rect => ({ x: s.workX, y: s.workY, w: s.workWidth, h: s.workHeight });
 
-export async function applySize(width: number, height: number, scale: number) {
-  await getCurrentWindow().setSize(new LogicalSize(Math.round(width * scale), Math.round(height * scale)));
+/** When the widget changes size, the corner nearest the screen edge stays where it was. */
+export function anchoredPosition(
+  pos: { x: number; y: number },
+  oldW: number,
+  oldH: number,
+  newW: number,
+  newH: number,
+  area: Rect,
+) {
+  const right = pos.x + oldW / 2 > area.x + area.w / 2;
+  const bottom = pos.y + oldH / 2 > area.y + area.h / 2;
+  const x = right ? pos.x + oldW - newW : pos.x;
+  const y = bottom ? pos.y + oldH - newH : pos.y;
+  return clampInto(x, y, newW, newH, area);
+}
+
+export async function applySize(width: number, height: number, scale: number, keepAnchor = false) {
+  const win = getCurrentWindow();
+  if (!keepAnchor) {
+    await win.setSize(new LogicalSize(Math.round(width * scale), Math.round(height * scale)));
+    return;
+  }
+  const [pos, size, screens] = await Promise.all([win.outerPosition(), win.outerSize(), native.screens()]);
+  const s = screens.find((sc) => sc.current) ?? screens[0];
+  await win.setSize(new LogicalSize(Math.round(width * scale), Math.round(height * scale)));
+  if (!s) return;
+  const p = anchoredPosition(pos, size.width, size.height, width * scale * s.scale, height * scale * s.scale, workArea(s));
+  await win.setPosition(new PhysicalPosition(p.x, p.y));
 }
 
 /** Where the widget goes: its saved spot on a connected screen, else bottom-right of the main screen. */

@@ -8,8 +8,8 @@ import { CONTRACT, makePack, parsePack, parseSkinHeader, sanitizeCss } from "../
 import { type Fixture, Preview } from "./Preview";
 import { Row, Switch, SwitchRow, showToast } from "./ui";
 
-const CARD_W = 300;
-const CARD_H = 168;
+const CARD_W = 268;
+const CARD_H = 160;
 const fit = (s: LoadedSkin | undefined) => (s ? Math.min(1, CARD_W / s.header.width, CARD_H / s.header.height) : 1);
 
 function SkinCard(props: { info: SkinInfo; selected: boolean; sample: Fixture; onPick: () => void }) {
