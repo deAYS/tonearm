@@ -72,6 +72,19 @@
     return t.artist ? `${t.artist} — ${t.title}` : t.title;
   }
 
+  function countOf(counts, name) {
+    return Object.hasOwn(counts, name) ? counts[name] : 0;
+  }
+
+  function bump(counts, name) {
+    Object.defineProperty(counts, name, {
+      value: countOf(counts, name) + 1,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+
   function trim(counts, max, keep) {
     const names = Object.keys(counts);
     if (names.length <= max) return;
@@ -104,10 +117,10 @@
     all[key] = day;
     day.plays += 1;
     const name = trackName(track);
-    day.tracks[name] = (day.tracks[name] || 0) + 1;
+    bump(day.tracks, name);
     trim(day.tracks, MAX_TRACKS, name);
     if (track.artist) {
-      day.artists[track.artist] = (day.artists[track.artist] || 0) + 1;
+      bump(day.artists, track.artist);
       trim(day.artists, MAX_ARTISTS, track.artist);
     }
     const oldest = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (KEEP_DAYS - 1)));
@@ -122,7 +135,7 @@
     const show = tonearm.setting("show");
     if (!day) return tonearm.slot("");
     if (show === "this") {
-      const n = track && counted ? day.tracks[trackName(track)] : 0;
+      const n = track && counted ? countOf(day.tracks, trackName(track)) : 0;
       return tonearm.slot(n ? text.this(n) : "");
     }
     if (show === "artist") {

@@ -59,6 +59,26 @@ describe("BUILTIN_PLUGINS", () => {
 describe("listening-log", () => {
   const today = "2026-12-13";
 
+  it("counts a track called constructor", () => {
+    const w = start("listening-log");
+    w.send({ t: "track", track: { ...TRACK, title: "constructor", artist: "" } });
+    w.send(playback("playing"));
+    vi.advanceTimersByTime(30_300);
+    const day = (w.of("storage").at(-1) as { data: { days: Record<string, { tracks: object }> } }).data.days[today];
+    expect(day?.tracks).toEqual({ constructor: 1 });
+  });
+
+  it("counts an artist called toString", () => {
+    const w = start("listening-log");
+    w.send({ t: "track", track: { ...TRACK, title: "hasOwnProperty", artist: "toString" } });
+    w.send(playback("playing"));
+    vi.advanceTimersByTime(30_300);
+    const day = (w.of("storage").at(-1) as { data: { days: Record<string, { tracks: object; artists: object }> } }).data
+      .days[today];
+    expect(day?.artists).toEqual({ toString: 1 });
+    expect(day?.tracks).toEqual({ "toString — hasOwnProperty": 1 });
+  });
+
   function storedDays(w: Sandbox) {
     return (w.of("storage").at(-1)?.data as { days: Record<string, { plays: number; tracks: object; artists: object }> })
       ?.days;
