@@ -190,6 +190,13 @@ export const TR: Record<string, string> = {
   Log: "Günlük",
   "Files that could not load": "Yüklenemeyen dosyalar",
 
+  // Built-in skin taglines (passed through t() from the skin headers)
+  "Frosted cover · soft light": "Buzlu kapak · yumuşak ışık",
+  "Black wax · warm gold": "Siyah plak · sıcak altın",
+  "Ink capsule · cover accent": "Mürekkep kapsül · kapak rengi",
+  "Warm paper · ink": "Sıcak kâğıt · mürekkep",
+  "Phosphor · green": "Fosfor · yeşil",
+
   // Built-in plugins (passed through t() by name)
   "Listening log": "Dinleme günlüğü",
   "Counts what you play each day and shows it on the widget.": "Her gün ne çaldığını sayar ve widget'ta gösterir.",

@@ -40,7 +40,7 @@ function SkinCard(props: { info: SkinInfo; selected: boolean; sample: Fixture; o
           </Show>
         </div>
         <div class="tag">
-          {props.info.header.description || " "}
+          {(props.info.builtin ? t(props.info.header.description) : props.info.header.description) || " "}
           {props.info.header.author && !props.info.builtin ? ` · ${props.info.header.author}` : ""}
         </div>
         <Show when={tooNew()}>
