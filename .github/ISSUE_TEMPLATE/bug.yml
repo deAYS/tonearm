@@ -1,0 +1,34 @@
+name: Something is wrong
+description: The widget, a skin, a plugin or Settings does not work as it should.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tonearm version
+      description: Settings, General, Copy version
+      placeholder: Tonearm 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R, type winver, and copy the version and build.
+      placeholder: Windows 11 24H2, build 26100
+  - type: input
+    id: player
+    attributes:
+      label: Player
+      description: The app playing music, and whether it shows in the Windows volume flyout.
+      placeholder: Spotify, shows in the flyout
+  - type: input
+    id: skin
+    attributes:
+      label: Skin and plugins
+      placeholder: Vinyl, Ends at

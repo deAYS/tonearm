@@ -83,7 +83,7 @@ jobs:
           if (-not (Test-Path $exe)) { throw "Binary not found: $exe" }
           New-Item -ItemType Directory -Force -Path dist-release | Out-Null
           $zip = "dist-release/Tonearm_${env:VERSION}_x64_portable.zip"
-          Compress-Archive -Path $exe -DestinationPath $zip -Force
+          Compress-Archive -Path $exe, LICENSE, src/assets/fonts/OFL-*.txt -DestinationPath $zip -Force
           Copy-Item $setup dist-release/
           $lines = foreach ($f in @($setup, $zip)) {
             $hash = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
