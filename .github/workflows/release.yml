@@ -95,7 +95,7 @@ jobs:
       - name: Create GitHub release
         shell: pwsh
         run: |
-          $args = @(
+          $ghArgs = @(
             "v$env:VERSION",
             "dist-release/Tonearm_${env:VERSION}_x64-setup.exe",
             "dist-release/Tonearm_${env:VERSION}_x64_portable.zip",
@@ -104,6 +104,6 @@ jobs:
             "--notes-file", ".github/RELEASE_NOTES.md",
             "--verify-tag"
           )
-          if ($env:VERSION.Contains('-')) { $args += "--prerelease" }
+          if ($env:VERSION.Contains('-')) { $ghArgs += "--prerelease" }
           gh release create @args
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
