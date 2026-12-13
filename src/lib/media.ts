@@ -1,4 +1,4 @@
-export type PlayStatus = "playing" | "paused" | "stopped" | "none";
+export type PlayStatus = "playing" | "paused" | "stopped" | "none" | "unsupported";
 
 /** Mirrors `media::Snapshot` on the Rust side. */
 export interface Snapshot {

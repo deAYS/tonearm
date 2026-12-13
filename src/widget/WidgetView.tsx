@@ -146,7 +146,7 @@ export function WidgetView(props: ViewProps) {
       </div>
       <div
         class="ta-progress"
-        role="slider"
+        role="progressbar"
         aria-label={props.labels.seek}
         aria-valuemin={0}
         aria-valuemax={Math.round(s().durationMs / 1000)}
