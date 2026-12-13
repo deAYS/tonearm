@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check versions match the tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -ne 'tag') {
+            throw "Run this workflow from a tag (v<version>), not from branch '$env:GITHUB_REF_NAME'."
+          }
+          $tagVersion = $env:GITHUB_REF_NAME -replace '^v', ''
+          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $cargoMatch = Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          $cargo = $cargoMatch.Matches[0].Groups[1].Value
+          $bad = @()
+          if ($pkg -ne $tagVersion) { $bad += "package.json is $pkg" }
+          if ($cargo -ne $tagVersion) { $bad += "src-tauri/Cargo.toml is $cargo" }
+          if ($conf -ne $tagVersion) { $bad += "src-tauri/tauri.conf.json is $conf" }
+          if ($bad.Count -gt 0) {
+            throw "Tag $env:GITHUB_REF_NAME expects version $tagVersion but: $($bad -join '; '). Bump the versions and re-tag."
+          }
+          "VERSION=$tagVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Refuse to overwrite an existing release
+        shell: pwsh
+        run: |
+          gh release view "v$env:VERSION" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            throw "A release for v$env:VERSION already exists. Delete it first or use a new version."
+          }
+          $global:LASTEXITCODE = 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - run: pnpm tauri build
+
+      - name: Package portable zip and checksums
+        shell: pwsh
+        run: |
+          $setup = "src-tauri/target/release/bundle/nsis/Tonearm_${env:VERSION}_x64-setup.exe"
+          if (-not (Test-Path $setup)) { throw "Installer not found: $setup" }
+          $exe = "src-tauri/target/release/tonearm.exe"
+          if (-not (Test-Path $exe)) { throw "Binary not found: $exe" }
+          New-Item -ItemType Directory -Force -Path dist-release | Out-Null
+          $zip = "dist-release/Tonearm_${env:VERSION}_x64_portable.zip"
+          Compress-Archive -Path $exe -DestinationPath $zip -Force
+          Copy-Item $setup dist-release/
+          $lines = foreach ($f in @($setup, $zip)) {
+            $hash = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $f -Leaf)"
+          }
+          [System.IO.File]::WriteAllText("$PWD/dist-release/SHA256SUMS.txt", (($lines -join "`n") + "`n"))
+          Get-Content dist-release/SHA256SUMS.txt
+
+      - name: Create GitHub release
+        shell: pwsh
+        run: |
+          $args = @(
+            "v$env:VERSION",
+            "dist-release/Tonearm_${env:VERSION}_x64-setup.exe",
+            "dist-release/Tonearm_${env:VERSION}_x64_portable.zip",
+            "dist-release/SHA256SUMS.txt",
+            "--title", "Tonearm $env:VERSION",
+            "--notes-file", ".github/RELEASE_NOTES.md",
+            "--verify-tag"
+          )
+          if ($env:VERSION.Contains('-')) { $args += "--prerelease" }
+          gh release create @args
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
