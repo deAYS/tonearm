@@ -217,8 +217,8 @@ export const TR: Record<string, string> = {
   "Reset appearance when a skin went wrong": "Bir tema bozulduğunda görünümü sıfırla",
   "Move between choices in a group": "Bir gruptaki seçenekler arasında gez",
   "Your data": "Verilerin",
-  "Settings, skins and plugins live here. Uninstalling keeps this folder; delete it to remove everything.":
-    "Ayarlar, temalar ve eklentiler burada durur. Kaldırma bu klasörü silmez; her şeyi kaldırmak için klasörü sil.",
+  "Settings, skins and plugins live here. Uninstalling keeps this folder unless you tick Delete the application data.":
+    "Ayarlar, temalar ve eklentiler burada durur. Kaldırırken uygulama verilerini silme kutusunu işaretlemezsen bu klasör kalır.",
   "Open folder": "Klasörü aç",
   "Welcome tips": "Karşılama ipuçları",
   "Shows where the widget and the tray icon are.": "Widget'ın ve tepsi simgesinin nerede olduğunu gösterir.",
