@@ -16,7 +16,26 @@ export interface PluginMeta {
 export type HeaderResult = { ok: true; meta: PluginMeta } | { ok: false; error: string };
 
 const ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
-const RESERVED = /tonearm|windows|microsoft/i;
+const RESERVED = /tonearm|windows|microsoft/;
+const HIDDEN = /[\p{Cf}͏ᅟᅠㅤﾠ­￹-￻\u{E0000}-\u{E007F}]/u;
+
+// Lowercase Cyrillic and Greek letters that pass for Latin ones.
+const LOOKALIKES: Record<string, string> = {
+  "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o", "п": "n", "р": "p",
+  "с": "c", "т": "t", "у": "y", "х": "x", "г": "r", "і": "i", "ї": "i", "ј": "j", "ѕ": "s",
+  "һ": "h", "ԁ": "d", "ԛ": "q", "ԝ": "w", "ѡ": "w",
+  "α": "a", "β": "b", "ε": "e", "ι": "i", "κ": "k", "μ": "m", "η": "n", "ν": "v", "ο": "o",
+  "ρ": "p", "τ": "t", "υ": "u", "χ": "x", "ω": "w", "ς": "c",
+};
+
+function isReserved(name: string): boolean {
+  const key = name
+    .normalize("NFKC")
+    .replace(/[^\p{L}\p{N}]/gu, "")
+    .toLowerCase();
+  const latin = Array.from(key, (ch) => LOOKALIKES[ch] ?? ch).join("");
+  return RESERVED.test(key) || RESERVED.test(latin);
+}
 const KEYS = ["id", "name", "description", "author", "version", "permissions"] as const;
 type Key = (typeof KEYS)[number];
 
@@ -41,7 +60,7 @@ export function cleanText(s: string, max: number): string {
   for (const ch of s) {
     const cp = ch.codePointAt(0) ?? 0;
     if (BREAKS.has(cp)) out += " ";
-    else if (!isInvisible(cp)) out += ch;
+    else if (!isInvisible(cp) && !HIDDEN.test(ch)) out += ch;
   }
   const points = Array.from(out.replace(/\s+/g, " ").trim());
   return points.slice(0, Math.max(0, max)).join("").trim();
@@ -80,7 +99,7 @@ export function parsePluginHeader(src: string, opts: { builtin: boolean; file?: 
 
   const name = cleanText(fields.name ?? "", 40);
   if (!name) return { ok: false, error: "missing @name" };
-  if (!opts.builtin && RESERVED.test(name.normalize("NFKC"))) {
+  if (!opts.builtin && isReserved(name)) {
     return { ok: false, error: `@name "${name}" may not contain Tonearm, Windows or Microsoft` };
   }
 

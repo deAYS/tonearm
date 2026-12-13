@@ -111,6 +111,26 @@ describe("parsePluginHeader", () => {
     expect(parsePluginHeader(withLine("name", "​⁦"), { builtin: false }).ok).toBe(false);
   });
 
+  it.each([
+    ["a soft hyphen", "Tone\u00ADarm helper"],
+    ["a combining grapheme joiner", "Ton\u034Fearm"],
+    ["an emoji tag character", "Ton\u{E0041}earm"],
+    ["a Cyrillic capital Te", "\u0422onearm"],
+    ["Cyrillic and Greek look-alikes", "W\u0456nd\u043Ew\u0455"],
+    ["Greek look-alikes", "M\u03B9\u03C2r\u043Es\u043Eft"],
+    ["punctuation between letters", "T.o-n_e a.r m"],
+    ["full-width letters", "\uFF34\uFF4F\uFF4E\uFF45\uFF41\uFF52\uFF4D"],
+  ])("rejects a reserved name hidden with %s for third-party plugins", (_, name) => {
+    expect(parsePluginHeader(withLine("name", name), { builtin: false }).ok).toBe(false);
+    expect(parsePluginHeader(withLine("name", name), { builtin: true }).ok).toBe(true);
+  });
+
+  it("rejects names made only of filler characters", () => {
+    for (const name of ["\u3164\u3164", "\u115F\u1160", "\uFFA0", "\u00AD\u034F"]) {
+      expect(parsePluginHeader(withLine("name", name), { builtin: false }).ok).toBe(false);
+    }
+  });
+
   it("cuts long names to 40 characters", () => {
     const r = parsePluginHeader(withLine("name", "x".repeat(60)), { builtin: false });
     expect(r.ok && r.meta.name).toBe("x".repeat(40));
@@ -140,5 +160,9 @@ describe("cleanText", () => {
   it("cuts to whole code points", () => {
     expect(cleanText("ab\u{1F600}cd", 3)).toBe("ab\u{1F600}");
     expect(cleanText("abc def", 4)).toBe("abc");
+  });
+
+  it("strips format characters, fillers and tag characters", () => {
+    expect(cleanText("a\u00ADb\u034Fc\u115Fd\u1160e\u3164f\uFFA0g\uFFF9h\uFFFBi\u{E0041}j\u0600k", 100)).toBe("abcdefghijk");
   });
 });
