@@ -4,6 +4,9 @@ pub fn open_settings(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("settings") {
         let _ = w.unminimize();
         let _ = w.show();
+        // Windows refuses to bring a background app's window forward; a brief topmost flip does.
+        let _ = w.set_always_on_top(true);
+        let _ = w.set_always_on_top(false);
         let _ = w.set_focus();
         return;
     }

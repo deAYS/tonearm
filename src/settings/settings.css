@@ -41,6 +41,14 @@ body {
   font: 13px/1.5 var(--ui);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  user-select: none;
+}
+
+input,
+textarea,
+pre,
+.log {
+  user-select: text;
 }
 
 ::selection {
