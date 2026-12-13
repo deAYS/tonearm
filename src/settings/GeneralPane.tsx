@@ -100,7 +100,7 @@ export function GeneralPane() {
       <div class="card rows">
         <Row
           label={"%APPDATA%\\Tonearm"}
-          hint={t("Settings, skins and plugins live here. Uninstalling keeps this folder; delete it to remove everything.")}
+          hint={t("Settings, skins and plugins live here. Uninstalling keeps this folder unless you tick Delete the application data.")}
         >
           <button type="button" class="btn" onClick={() => void native.openExternal("data")}>
             {t("Open folder")}
@@ -135,7 +135,7 @@ export function GeneralPane() {
             <button type="button" class="btn" onClick={() => void native.openExternal("https://github.com/deAYS/tonearm/releases")}>
               {t("Check for new versions")}
             </button>
-            <button type="button" class="btn" onClick={() => void native.openExternal("https://github.com/deAYS/tonearm/issues/new")}>
+            <button type="button" class="btn" onClick={() => void native.openExternal("https://github.com/deAYS/tonearm/issues/new?template=bug.yml")}>
               {t("Report a problem")}
             </button>
           </div>

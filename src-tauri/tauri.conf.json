@@ -3,7 +3,7 @@
   "productName": "Tonearm",
   "mainBinaryName": "tonearm",
   "version": "0.1.0",
-  "identifier": "app.tonearm.desktop",
+  "identifier": "io.github.deays.tonearm",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -25,7 +25,8 @@
         "maximizable": false,
         "skipTaskbar": true,
         "focus": false,
-        "visible": false
+        "visible": false,
+        "focusable": false
       }
     ],
     "security": {
@@ -47,9 +48,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "publisher": "deAYS",
-    "copyright": "MIT License",
+    "copyright": "Copyright (c) 2026 deAYS",
     "category": "Music",
     "shortDescription": "A now-playing widget for Windows that you can skin",
     "longDescription": "Tonearm shows what is playing in any app that reports to Windows media controls, in a skin you pick or write.",
@@ -61,11 +64,17 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["English", "Turkish"],
-        "displayLanguageSelector": false
+        "languages": [
+          "English",
+          "Turkish"
+        ],
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/hooks.nsh"
       }
     }
   }
