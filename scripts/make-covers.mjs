@@ -49,7 +49,10 @@ function png(pixels) {
 }
 
 let seed = 7;
-const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+function rand() {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+}
 
 function draw({ a, b, orb, orbAt }) {
   const px = Buffer.alloc(SIZE * SIZE * 3);
