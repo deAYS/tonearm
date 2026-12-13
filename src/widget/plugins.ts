@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, on, type Setter } from "solid-js";
+import { type Accessor, createEffect, createMemo, on, type Setter } from "solid-js";
 import { native, on as onEvent, send } from "../app/bridge";
 import { listPlugins, sha256 } from "../app/pluginList";
 import { state, update } from "../app/store";
@@ -116,7 +116,9 @@ export function startWidgetPlugins(ctx: Context) {
     host.playback({ state: st, positionMs: Math.round(ctx.position()), durationMs: s.durationMs, at: Date.now() });
   };
 
-  createEffect(on(() => JSON.stringify(Object.keys(state().plugins.enabled).sort()), sync));
+  const enabledKey = createMemo(() => JSON.stringify(Object.keys(state().plugins.enabled).sort()));
+  const slotFrom = createMemo(() => state().plugins.slotFrom);
+  createEffect(on(enabledKey, sync));
   createEffect(on(() => `${ctx.snap().source}|${ctx.snap().title}|${ctx.snap().artist}|${ctx.snap().album}`, sendTrack, { defer: true }));
   createEffect(
     on(
@@ -126,7 +128,7 @@ export function startWidgetPlugins(ctx: Context) {
     ),
   );
   createEffect(on(lang, (l) => host.locale(l), { defer: true }));
-  createEffect(on(() => state().plugins.slotFrom, pickSlot, { defer: true }));
+  createEffect(on(slotFrom, pickSlot, { defer: true }));
 
   let lastSettings = "";
   createEffect(() => {

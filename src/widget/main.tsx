@@ -45,7 +45,16 @@ function WidgetApp() {
     onCleanup(stop);
   });
 
-  const playing = () => snap().status === "playing";
+  const playing = createMemo(() => snap().status === "playing");
+  const layerTop = createMemo(() => widget().layer === "top");
+  const idleMinutes = createMemo(() => widget().idleMinutes);
+  const userHidden = createMemo(() => widget().hidden);
+  const devMode = createMemo(() => look().devMode);
+  const mediaPrefs = createMemo(() => JSON.stringify({ pinned: state().media.pinned, ignored: state().media.ignored }));
+  const trayTip = createMemo(() => {
+    const s = snap();
+    return s.title ? `${s.title}${s.artist ? ` · ${s.artist}` : ""}` : "Tonearm";
+  });
   createEffect(() => {
     if (snap().title || snap().artist) setSeenTrack(true);
   });
@@ -59,7 +68,7 @@ function WidgetApp() {
   const position = createMemo(() => positionAt(snap(), now()));
   const hidden = createMemo(() =>
     shouldHide({
-      userHidden: widget().hidden,
+      userHidden: userHidden(),
       fullscreen: snap().fullscreen,
       hideFullscreen: widget().hideFullscreen,
       idle: idle() && !settingsOpen(),
@@ -128,7 +137,7 @@ function WidgetApp() {
   // Skin dev mode: re-apply a skin file a moment after it is saved.
   createEffect(() => {
     const s = skin();
-    if (!look().devMode || !s?.file) return;
+    if (!devMode() || !s?.file) return;
     let last = 0;
     const id = setInterval(async () => {
       const entry = (await native.list("skins").catch(() => [])).find((f) => f.name === s.file);
@@ -161,7 +170,7 @@ function WidgetApp() {
     onCleanup(stop);
   });
 
-  createEffect(() => void win.setAlwaysOnTop(widget().layer === "top"));
+  createEffect(() => void win.setAlwaysOnTop(layerTop()));
 
   // Idle: nothing playing for a while.
   createEffect(() => {
@@ -169,25 +178,21 @@ function WidgetApp() {
       setIdle(false);
       return;
     }
-    const id = setTimeout(() => setIdle(true), widget().idleMinutes * 60_000);
+    const id = setTimeout(() => setIdle(true), idleMinutes() * 60_000);
     onCleanup(() => clearTimeout(id));
   });
 
   createEffect(() => void win.setIgnoreCursorEvents(hidden()));
 
-  createEffect(() =>
-    void native.setMediaPrefs({ pinned: state().media.pinned, ignored: state().media.ignored }).catch(() => {}),
-  );
+  createEffect(() => void native.setMediaPrefs(JSON.parse(mediaPrefs())).catch(() => {}));
 
   // Tray text follows the language, the track and whether the widget is hidden.
   createEffect(() => {
     lang();
-    const s = snap();
-    const tip = s.title ? `${s.title}${s.artist ? ` · ${s.artist}` : ""}` : "Tonearm";
     void native
-      .setTray(tip, [
+      .setTray(trayTip(), [
         t("Settings"),
-        widget().hidden ? t("Show widget") : t("Hide widget"),
+        userHidden() ? t("Show widget") : t("Hide widget"),
         t("Play or pause"),
         t("Next track"),
         t("Reset appearance"),
