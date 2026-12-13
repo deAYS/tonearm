@@ -19,9 +19,10 @@ It can:
 It cannot:
 
 - use the network: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport` and
-  `RTCPeerConnection` are removed,
-- reach the network, your files, Tauri or other plugins. The only scripts a plugin can import are
-  Tonearm's own, and those give it nothing extra: `importScripts` and `Worker` are removed,
+  `RTCPeerConnection` are removed, and the content security policy blocks any other request,
+- load other code: `importScripts` and `Worker` are removed, and `import()` can only load
+  Tonearm's own files, which give a plugin nothing extra,
+- reach your files, Tauri or other plugins,
 - use browser storage (`indexedDB`, `caches`, `navigator.storage`) or talk to other pages
   (`BroadcastChannel`, `SharedWorker`),
 - touch the widget's page, its styles or Tonearm itself,
@@ -30,7 +31,7 @@ It cannot:
 ## Install
 
 1. Put `name.plugin.js` into `%APPDATA%\Tonearm\plugins`.
-2. In Settings, open Plugins and press **Reload**.
+2. In Settings, open Plugins and press **Reload plugins**.
 3. Turn the plugin on. Tonearm asks you to confirm the permissions it wants.
 
 Plugins you add start turned off. Tonearm remembers the file's contents when you turn a plugin
